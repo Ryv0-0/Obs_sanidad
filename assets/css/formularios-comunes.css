@@ -1,0 +1,120 @@
+.estado-borrador-acta {
+    display: flex;
+    align-items: center;
+    gap: .45rem;
+    margin: .75rem 0;
+    color: #536273;
+    font-size: .85rem;
+}
+
+.estado-borrador-acta[data-estado="guardado"] {
+    color: #16865b;
+}
+
+.estado-borrador-acta[data-estado="error"] {
+    color: #b42318;
+}
+
+.acta-herramientas-comunes {
+    display: grid;
+    gap: .75rem;
+    margin-top: 1.25rem;
+    margin-bottom: 1rem;
+}
+
+.evidencias-acta {
+    margin: 1.25rem 0;
+    padding: 1rem;
+    border: 1px solid #dce3eb;
+    border-radius: 10px;
+    background: #fff;
+}
+
+.evidencias-acta h2 {
+    margin: 0 0 .4rem;
+    color: #19466d;
+    font-size: 1.05rem;
+}
+
+.evidencias-acta p {
+    margin: 0 0 .8rem;
+    color: #536273;
+    font-size: .88rem;
+}
+
+.evidencias-acta input[type="file"] {
+    display: block;
+    width: 100%;
+    max-width: 640px;
+    margin-bottom: .85rem;
+}
+
+.evidencias-acta-lista {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: .75rem;
+}
+
+.evidencia-acta-item {
+    min-width: 0;
+    padding: .5rem;
+    border: 1px solid #dce3eb;
+    border-radius: 8px;
+    background: #f8fafc;
+}
+
+.evidencia-acta-item img {
+    display: block;
+    width: 100%;
+    height: 130px;
+    border-radius: 5px;
+    background: #fff;
+    object-fit: contain;
+}
+
+.evidencia-acta-item span {
+    display: block;
+    margin: .4rem 0;
+    overflow-wrap: anywhere;
+    font-size: .78rem;
+}
+
+.evidencia-acta-item button {
+    padding: .25rem .5rem;
+    border: 1px solid #c84242;
+    border-radius: 5px;
+    background: #fff;
+    color: #a52e2e;
+    font-size: .8rem;
+}
+
+.coordenadas-acta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .65rem;
+    margin: .75rem 0;
+}
+
+.coordenadas-acta button {
+    padding: .5rem .75rem;
+    border: 1px solid #2874a8;
+    border-radius: 6px;
+    background: #fff;
+    color: #19466d;
+    font: inherit;
+}
+
+.coordenadas-acta [role="status"] {
+    color: #536273;
+    font-size: .85rem;
+}
+
+@media print {
+    .estado-borrador-acta,
+    .evidencias-acta input,
+    .evidencia-acta-item button,
+    .coordenadas-acta button {
+        display: none !important;
+    }
+}

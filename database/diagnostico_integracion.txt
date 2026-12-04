@@ -1,0 +1,1569 @@
+﻿================================================
+ARCHIVO: guardar_inspeccion_unificado.php
+<?php
+/**
+ * APP: Observatorio de Sanidad Municipal
+ * FILE: guardar_inspeccion_unificado.php
+ */
+
+require_once 'config.php';
+require_once __DIR__ . '/includes/ft_gsa_020_evaluacion.php';
+setJSONHeaders();
+
+$bloqueoSecuenciaActa = false;
+
+try {
+    $pdo = getDBConnection();
+    
+    $input = json_decode(file_get_contents('php://input'), true);
+    if (!is_array($input)) {
+        $input = $_POST;
+    }
+
+    $datosEntrada = json_decode((string) ($input['datos_json'] ?? ''), true);
+    if (($input['destino'] ?? '') === 'anexo' || !empty($input['grupo_anexo_clave'])
+        || (is_array($datosEntrada) && !empty($datosEntrada['grupo_anexo_clave']))) {
+        http_response_code(400);
+        echo json_encode([
+            'success' => false,
+            'error' => 'Los formatos de anexos deben guardarse mediante el servicio de anexos.'
+        ], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    $accion = $input['accion'] ?? 'guardar';
+
+    if ($accion === 'siguiente_acta') {
+        $ultimoActa = $pdo->query("SELECT MAX(CASE WHEN acta_numero REGEXP '^[0-9]+$' THEN CAST(acta_numero AS UNSIGNED) ELSE 0 END) FROM actas_inspeccion")->fetchColumn();
+        echo json_encode(['success' => true, 'acta_numero' => str_pad((string) (((int) $ultimoActa) + 1), 4, '0', STR_PAD_LEFT)]);
+        exit;
+    }
+
+    if ($accion === 'eliminar' && isset($input['id'])) {
+        $stmt = $pdo->prepare("DELETE FROM actas_inspeccion WHERE id = :id");
+        $stmt->execute([':id' => $input['id']]);
+        if ($stmt->rowCount() !== 1) {
+            http_response_code(404);
+            echo json_encode(['success' => false, 'error' => 'El formato ya no existe o fue eliminado anteriormente.']);
+            exit;
+        }
+        echo json_encode(['success' => true, 'message' => 'Eliminado correctamente']);
+        exit;
+    }
+
+    $id = $input['id'] ?? null;
+    $claveCliente = trim((string) ($input['clave_cliente'] ?? ''));
+    if ($claveCliente !== '' && !preg_match('/^[A-Za-z0-9._:-]{1,120}$/', $claveCliente)) {
+        http_response_code(400);
+        echo json_encode(['success' => false, 'error' => 'La clave de guardado no es vÃ¡lida.']);
+        exit;
+    }
+    $acta_numero = $input['acta_numero'] ?? '0001';
+    $establecimiento = $input['nombre_establecimiento'] ?? $input['razon_social'] ?? 'Sin nombre';
+    $inspector = $input['nombre_inspector'] ?? 'Inspector';
+    $calificacion_total = $input['calificacion_total'] ?? '0.0';
+
+    // Capturar y normalizar el tipo de formato recibido dinÃ¡micamente
+    $input_formato = $input['tipo_formato'] ?? $input['formato'] ?? 'ft-gsa-021';
+    
+    // Extraer limpiamente los dÃ­gitos o cÃ³digo (ej: '021', '022', etc.)
+    preg_match('/(021|022|[0-9]{3})/i', $input_formato, $matches);
+    $codigo_formato = $matches[1] ?? '021';
+    $tipo_formato_final = 'ft-gsa-' . $codigo_formato;
+    
+    $datos_json = isset($input['datos_json']) ? $input['datos_json'] : json_encode($input, JSON_UNESCAPED_UNICODE);
+    if ($claveCliente !== '' && empty($id)) {
+        $datosArray = is_string($datos_json) ? json_decode($datos_json, true) : $datos_json;
+        if (is_array($datosArray)) {
+            $datosArray['clave_cliente'] = $claveCliente;
+            $datos_json = json_encode($datosArray, JSON_UNESCAPED_UNICODE);
+        }
+        $columnaJsonIdempotencia = $pdo->query("SHOW COLUMNS FROM actas_inspeccion LIKE 'datos_json'")->fetch();
+        if ($columnaJsonIdempotencia) {
+            $stmtIdempotencia = $pdo->prepare(
+                "SELECT id, acta_numero FROM actas_inspeccion
+                                 WHERE datos_json LIKE :clave_cliente
+                 ORDER BY id DESC LIMIT 1"
+            );
+                        $stmtIdempotencia->execute([':clave_cliente' => '%"clave_cliente":"' . $claveCliente . '"%']);
+            $registroExistente = $stmtIdempotencia->fetch(PDO::FETCH_ASSOC);
+            if ($registroExistente) {
+                $id = $registroExistente['id'];
+                $acta_numero = $registroExistente['acta_numero'];
+                if (is_array($datosArray ?? null)) {
+                    $datosArray['acta_numero'] = $acta_numero;
+                    $datos_json = json_encode($datosArray, JSON_UNESCAPED_UNICODE);
+                }
+            }
+        }
+    }
+    if ($codigo_formato === '020') {
+        $datosEvaluacion = is_string($datos_json) ? json_decode($datos_json, true) : $datos_json;
+        if (!is_array($datosEvaluacion)) {
+            http_response_code(400);
+            echo json_encode(['success' => false, 'error' => 'No se recibieron los datos del FT-GSA-020.']);
+            exit;
+        }
+
+        $resultadoEvaluacion = calcularEvaluacionFtGsa020($datosEvaluacion);
+        if (!$resultadoEvaluacion['completo']) {
+            http_response_code(422);
+            echo json_encode([
+                'success' => false,
+                'error' => 'Complete las calificaciones, los hallazgos y los campos obligatorios del FT-GSA-020.',
+                'errores' => $resultadoEvaluacion['errores']
+            ], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+
+        $datos_json = json_encode($datosEvaluacion, JSON_UNESCAPED_UNICODE);
+        $calificacion_total = (string) $resultadoEvaluacion['porcentaje_total'];
+    }
+
+    if (empty($id)) {
+        $bloqueoSecuenciaActa = (int) $pdo->query("SELECT GET_LOCK('obs_sanidad_acta_numero_global', 10)")->fetchColumn() === 1;
+        if (!$bloqueoSecuenciaActa) {
+            throw new RuntimeException('No se pudo reservar el consecutivo global del acta. Intente guardar nuevamente.');
+        }
+        if ($claveCliente !== '' && $pdo->query("SHOW COLUMNS FROM actas_inspeccion LIKE 'datos_json'")->fetch()) {
+            $stmtIdempotencia = $pdo->prepare(
+                'SELECT id, acta_numero FROM actas_inspeccion WHERE datos_json LIKE :clave_cliente ORDER BY id DESC LIMIT 1'
+            );
+            $stmtIdempotencia->execute([':clave_cliente' => '%"clave_cliente":"' . $claveCliente . '"%']);
+            $registroExistente = $stmtIdempotencia->fetch(PDO::FETCH_ASSOC);
+            if ($registroExistente) {
+                $id = $registroExistente['id'];
+                $acta_numero = $registroExistente['acta_numero'];
+                $datosArray = is_string($datos_json) ? json_decode($datos_json, true) : $datos_json;
+                if (is_array($datosArray)) {
+                    $datosArray['acta_numero'] = $acta_numero;
+                    $datos_json = json_encode($datosArray, JSON_UNESCAPED_UNICODE);
+                }
+                $pdo->query("SELECT RELEASE_LOCK('obs_sanidad_acta_numero_global')");
+                $bloqueoSecuenciaActa = false;
+            }
+        }
+        if (empty($id)) {
+            $ultimoActa = $pdo->query("SELECT MAX(CASE WHEN acta_numero REGEXP '^[0-9]+$' THEN CAST(acta_numero AS UNSIGNED) ELSE 0 END) FROM actas_inspeccion")->fetchColumn();
+            $acta_numero = str_pad((string) (((int) $ultimoActa) + 1), 4, '0', STR_PAD_LEFT);
+            $datosArray = is_string($datos_json) ? json_decode($datos_json, true) : $datos_json;
+            if (is_array($datosArray)) {
+                $datosArray['acta_numero'] = $acta_numero;
+                foreach (['numero_acta', 'numero_acta_medida', 'num_acta', 'visita_numero'] as $campoActa) {
+                    if (array_key_exists($campoActa, $datosArray)) $datosArray[$campoActa] = $acta_numero;
+                }
+                $datos_json = json_encode($datosArray, JSON_UNESCAPED_UNICODE);
+            }
+        }
+    }
+
+    $colCheckJson = $pdo->query("SHOW COLUMNS FROM actas_inspeccion LIKE 'datos_json'")->fetch();
+    $tieneJsonCol = ($colCheckJson !== false);
+
+    $colCheckFormato = $pdo->query("SHOW COLUMNS FROM actas_inspeccion LIKE 'tipo_formato'")->fetch();
+    $tieneFormatoCol = ($colCheckFormato !== false);
+
+    if (!empty($id)) {
+        if ($tieneJsonCol && $tieneFormatoCol) {
+            $sql = "UPDATE actas_inspeccion SET acta_numero = :acta_numero, establecimiento = :establecimiento, inspector = :inspector, calificacion_total = :calificacion_total, tipo_formato = :tipo_formato, datos_json = :datos_json WHERE id = :id";
+            $stmt = $pdo->prepare($sql);
+            $stmt->execute([
+                ':acta_numero' => $acta_numero,
+                ':establecimiento' => $establecimiento,
+                ':inspector' => $inspector,
+                ':calificacion_total' => $calificacion_total,
+                ':tipo_formato' => $tipo_formato_final,
+                ':datos_json' => $datos_json,
+                ':id' => $id
+            ]);
+        } elseif ($tieneFormatoCol) {
+            $sql = "UPDATE actas_inspeccion SET acta_numero = :acta_numero, establecimiento = :establecimiento, inspector = :inspector, calificacion_total = :calificacion_total, tipo_formato = :tipo_formato WHERE id = :id";
+            $stmt = $pdo->prepare($sql);
+            $stmt->execute([
+                ':acta_numero' => $acta_numero,
+                ':establecimiento' => $establecimiento,
+                ':inspector' => $inspector,
+                ':calificacion_total' => $calificacion_total,
+                ':tipo_formato' => $tipo_formato_final,
+                ':id' => $id
+            ]);
+        } else {
+            $sql = "UPDATE actas_inspeccion SET acta_numero = :acta_numero, establecimiento = :establecimiento, inspector = :inspector, calificacion_total = :calificacion_total WHERE id = :id";
+            $stmt = $pdo->prepare($sql);
+            $stmt->execute([
+                ':acta_numero' => $acta_numero,
+                ':establecimiento' => $establecimiento,
+                ':inspector' => $inspector,
+                ':calificacion_total' => $calificacion_total,
+                ':id' => $id
+            ]);
+        }
+
+        echo json_encode(['success' => true, 'message' => 'Actualizado correctamente', 'id' => $id, 'acta_numero' => $acta_numero]);
+        exit;
+    }
+
+    if ($tieneJsonCol && $tieneFormatoCol) {
+        $sql = "INSERT INTO actas_inspeccion (acta_numero, establecimiento, inspector, calificacion_total, tipo_formato, datos_json, fecha_registro) 
+                VALUES (:acta_numero, :establecimiento, :inspector, :calificacion_total, :tipo_formato, :datos_json, NOW())";
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute([
+            ':acta_numero' => $acta_numero,
+            ':establecimiento' => $establecimiento,
+            ':inspector' => $inspector,
+            ':calificacion_total' => $calificacion_total,
+            ':tipo_formato' => $tipo_formato_final,
+            ':datos_json' => $datos_json
+        ]);
+    } elseif ($tieneFormatoCol) {
+        $sql = "INSERT INTO actas_inspeccion (acta_numero, establecimiento, inspector, calificacion_total, tipo_formato, fecha_registro) 
+                VALUES (:acta_numero, :establecimiento, :inspector, :calificacion_total, :tipo_formato, NOW())";
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute([
+            ':acta_numero' => $acta_numero,
+            ':establecimiento' => $establecimiento,
+            ':inspector' => $inspector,
+            ':calificacion_total' => $calificacion_total,
+            ':tipo_formato' => $tipo_formato_final
+        ]);
+    } else {
+        $sql = "INSERT INTO actas_inspeccion (acta_numero, establecimiento, inspector, calificacion_total, fecha_registro) 
+                VALUES (:acta_numero, :establecimiento, :inspector, :calificacion_total, NOW())";
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute([
+            ':acta_numero' => $acta_numero,
+            ':establecimiento' => $establecimiento,
+            ':inspector' => $inspector,
+            ':calificacion_total' => $calificacion_total
+        ]);
+    }
+
+    $id_insertado = $pdo->lastInsertId();
+
+    if ($bloqueoSecuenciaActa) {
+        $pdo->query("SELECT RELEASE_LOCK('obs_sanidad_acta_numero_global')");
+        $bloqueoSecuenciaActa = false;
+    }
+
+    echo json_encode(['success' => true, 'message' => 'Guardado correctamente', 'id' => $id_insertado, 'acta_numero' => $acta_numero]);
+    exit;
+
+} catch (Throwable $e) {
+    if ($bloqueoSecuenciaActa && isset($pdo)) {
+        try { $pdo->query("SELECT RELEASE_LOCK('obs_sanidad_acta_numero_global')"); } catch (Throwable $ignored) {}
+    }
+    http_response_code(500);
+    echo json_encode(['success' => false, 'error' => $e->getMessage()]);
+    exit;
+}
+?>
+
+================================================
+ARCHIVO: procesar_acta.php
+<?php
+// procesar_acta.php (o al inicio de tu archivo de formulario)
+require_once 'config.php';
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $pdo = getDBConnection();
+
+    try {
+        // Capturar los datos enviados por el formulario
+        $acta_numero = $_POST['acta_numero'];
+        $establecimiento = $_POST['nombre_establecimiento'];
+        $inspector = $_POST['nombre_inspector'];
+        $calificacion_total = $_POST['calificacion_total']; // Porcentaje o puntaje final
+        $firma_inspector = $_POST['firma_inspector_b64']; // Base64 del canvas
+
+        // Consulta de inserciÃ³n
+        $sql = "INSERT INTO actas_inspeccion (acta_numero, establecimiento, inspector, calificacion_total, firma_inspector, fecha_registro) 
+                VALUES (:acta_numero, :establecimiento, :inspector, :calificacion_total, :firma_inspector, NOW())";
+        
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute([
+            ':acta_numero' => $acta_numero,
+            ':establecimiento' => $establecimiento,
+            ':inspector' => $inspector,
+            ':calificacion_total' => $calificacion_total,
+            ':firma_inspector' => $firma_inspector
+        ]);
+
+        // Redireccionar al panel principal con un mensaje de Ã©xito
+        header("Location: OBSSanidad.php?modulo=registros&status=exito");
+        exit();
+
+    } catch (PDOException $e) {
+        echo "Error al guardar el registro: " . $e->getMessage();
+    }
+}
+?>
+
+================================================
+ARCHIVO: modulos\actas.php
+<?php
+require_once __DIR__ . '/../includes/auth.php';
+require_login();
+$pageTitle = 'Actas y formatos';
+require __DIR__ . '/placeholder.php';
+
+
+================================================
+ARCHIVO: modulos\inspecciones.php
+<?php
+require_once __DIR__ . '/../includes/auth.php';
+require_login();
+$pageTitle = 'Inspecciones';
+require __DIR__ . '/placeholder.php';
+
+
+================================================
+ARCHIVO: assets\js\app.js
+document.addEventListener('DOMContentLoaded', () => {
+  const toggle = document.getElementById('togglePassword');
+  const password = document.getElementById('password');
+  if (toggle && password) {
+    toggle.addEventListener('click', () => {
+      const show = password.type === 'password';
+      password.type = show ? 'text' : 'password';
+      toggle.setAttribute('aria-pressed', String(show));
+      toggle.setAttribute('aria-label', show ? 'Ocultar contraseÃ±a' : 'Mostrar contraseÃ±a');
+      toggle.classList.toggle('is-visible', show);
+    });
+  }
+
+  const menuToggle = document.getElementById('menuToggle');
+  const sidebar = document.getElementById('sidebar');
+  if (menuToggle && sidebar) {
+    menuToggle.addEventListener('click', () => {
+      const open = sidebar.classList.toggle('is-open');
+      menuToggle.setAttribute('aria-expanded', String(open));
+    });
+  }
+});
+
+
+================================================
+ARCHIVO: formatos\form-ft-gsa-020.php
+<?php
+require_once __DIR__ . '/../config.php';
+
+$registro_data = [];
+$id = $_GET['id'] ?? '';
+if ($id !== '') {
+    $pdo = getDBConnection();
+    $stmt = $pdo->prepare('SELECT datos_json FROM actas_inspeccion WHERE id = :id');
+    $stmt->execute([':id' => $id]);
+    $row = $stmt->fetch(PDO::FETCH_ASSOC);
+    if ($row && !empty($row['datos_json'])) {
+        $datos = json_decode($row['datos_json'], true);
+        if (is_array($datos)) {
+            $registro_data = $datos;
+        }
+    }
+}
+
+$v = static function (string $key, string $default = '') use ($registro_data): string {
+    $value = $registro_data[$key] ?? $default;
+    return htmlspecialchars(is_scalar($value) ? (string) $value : '', ENT_QUOTES, 'UTF-8');
+};
+$selected = static function (string $key, string $value) use ($registro_data): string {
+    return (string) ($registro_data[$key] ?? '') === $value ? ' selected' : '';
+};
+$checked = static function (string $key, string $value) use ($registro_data): string {
+    $current = $registro_data[$key] ?? $registro_data[$key . '[]'] ?? [];
+    $current = is_array($current) ? $current : [$current];
+    return in_array($value, array_map('strval', $current), true) ? ' checked' : '';
+};
+
+$mesesEspanol = [
+    1 => 'enero', 2 => 'febrero', 3 => 'marzo', 4 => 'abril',
+    5 => 'mayo', 6 => 'junio', 7 => 'julio', 8 => 'agosto',
+    9 => 'septiembre', 10 => 'octubre', 11 => 'noviembre', 12 => 'diciembre'
+];
+$diaAuto = $registro_data['fecha_notificacion_dia'] ?? date('d');
+$mesAuto = $registro_data['fecha_notificacion_mes'] ?? $mesesEspanol[(int) date('n')];
+$anoAuto = $registro_data['fecha_notificacion_ano'] ?? date('Y');
+$ciudadAuto = $registro_data['fecha_notificacion_ciudad'] ?? 'El Carmen de Viboral';
+$textoRequerimientoFijo = 'Se debe ajustar el establecimiento a la normatividad sanitaria vigente corrigiendo los hallazgos registrados en la presente acta.';
+
+$bloques = [
+    1 => [
+        'titulo' => 'Condiciones Sanitarias del VehÃ­culo / DiseÃ±o de la unidad de transporte',
+        'referencia' => 'Art. 98 Decreto 561/1984; Art. 365, 367-369, 373 Decreto 2278/1982; Art. 57-59 Decreto 616/2006; Art. 29 nÃºm. 5 y 9 Res. 2674/2013; Art. 4 Res. 2505/2004',
+        'items' => [['1_1', '1.1 DiseÃ±o sanitario del vehÃ­culo']],
+    ],
+    2 => [
+        'titulo' => 'Equipos y Utensilios',
+        'referencia' => 'Art. 98 Dec. 561/1984; Art. 366, 368 Dec. 2278/1982; Art. 4 Res. 2505/2004; Art. 29 nÃºm. 1 y 5, Art. 9 nÃºm. 1 y 2 Res. 2674/2013; Res. 683, 4142 y 4143 de 2012, 834 y 835 de 2013',
+        'items' => [['2_1', '2.1 Condiciones de los utensilios']],
+    ],
+    3 => [
+        'titulo' => 'Personal Manipulador de Alimentos',
+        'items' => [
+            ['3_1', '3.1 Estado de salud', 'Art. 11 nÃºm. 5, Art. 14 nÃºm. 12 Res. 2674/2013'],
+            ['3_2', '3.2 Reconocimiento MÃ©dico', 'Art. 11 nÃºm. 1, 2, 3, 4 Res. 2674/2013'],
+            ['3_3', '3.3 PrÃ¡cticas higiÃ©nicas', 'Art. 14 nÃºm. 1-14, Art. 36, Art. 35 nÃºm. 5 y 7 Res. 2674/2013'],
+            ['3_4', '3.4 EducaciÃ³n y CapacitaciÃ³n', 'Art. 12 y 13, Art. 36 Res. 2674/2013'],
+        ],
+    ],
+    4 => [
+        'titulo' => 'Saneamiento',
+        'items' => [['4_1', '4.1 Limpieza del vehÃ­culo', 'Art. 29 nÃºm. 4 y 5 Res. 2674/2013']],
+    ],
+    5 => [
+        'titulo' => 'VerificaciÃ³n sobre el Producto (Requisitos HigiÃ©nicos)',
+        'items' => [
+            ['5_1', '5.1 Condiciones de conservaciÃ³n del producto', 'Art. 368, 369, 373 Dec. 2278/1982; Art. 89, 97, 98, 99 Dec. 561/1984; Art. 29 nÃºm. 6-8, Art. 30 parÃ¡grafo 1 y 2 Res. 2674/2013'],
+            ['5_2', '5.2 Empaque, Rotulado y vida Ãºtil', 'Art. 73 Dec. 561/1984; Decreto 5109 de 2005; Art. 19 num. 2, Art. 29 num. 1 Res. 2674/2013'],
+        ],
+    ],
+];
+
+$valoresAspecto = [
+    '1_1' => ['A' => 12, 'AR' => 6,   'I' => 0],
+    '2_1' => ['A' => 12, 'AR' => 6,   'I' => 0],
+    '3_1' => ['A' => 13, 'AR' => 6.5, 'I' => 0],
+    '3_2' => ['A' => 4,  'AR' => 2,   'I' => 0],
+    '3_3' => ['A' => 13, 'AR' => 6.5, 'I' => 0],
+    '3_4' => ['A' => 6,  'AR' => 3,   'I' => 0],
+    '4_1' => ['A' => 15, 'AR' => 7.5, 'I' => 0],
+    '5_1' => ['A' => 20, 'AR' => null,'I' => 0],
+    '5_2' => ['A' => 5,  'AR' => 2.5, 'I' => 0],
+];
+
+$ponderacionesBloque = [1 => 12, 2 => 12, 3 => 36, 4 => 15, 5 => 25];
+?>
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>FT-GSA-020 - Observatorio de Sanidad Municipal</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="../assets/obs-sanidad/OBSSanidad.css">
+    <style>
+        body { background-color: #F1F5F9; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; color: #1E293B; }
+        .form-card-custom { background: #fff; border: 1px solid #E2E8F0; border-radius: 16px; box-shadow: 0 4px 20px rgba(20, 59, 110, .08); }
+        .form-header-custom { background-color: #143B6E; color: #fff; border-radius: 16px 16px 0 0; padding: 20px 25px; }
+        .section-title { color: #143B6E; font-weight: 700; font-size: 1.15rem; border-bottom: 2px solid #E2E8F0; padding-bottom: 8px; margin: 30px 0 20px; }
+        .block-title { background-color: #143B6E; color: #fff; font-weight: 700; padding: 10px 15px; border-radius: 8px; margin: 25px 0 10px; font-size: .95rem; text-transform: uppercase; }
+        .form-label { color: #143B6E; font-size: .9rem; font-weight: 600; }
+        .form-control, .form-select { background-color: #F8FAFC !important; border: 1.5px solid #CBD5E1 !important; border-radius: 10px !important; padding: 10px 14px; color: #1E293B !important; }
+        .form-control[readonly] { background-color: #E2E8F0 !important; color: #334155 !important; cursor: not-allowed; font-weight: 600; }
+        .form-control:focus, .form-select:focus { background-color: #fff !important; border-color: #143B6E !important; box-shadow: 0 0 0 3px rgba(20, 59, 110, .15) !important; }
+        .table-custom th { background-color: #E2E8F0 !important; color: #143B6E !important; font-size: .78rem; font-weight: 700; text-align: center; vertical-align: middle; border: 1px solid #CBD5E1; }
+        .table-custom td { font-size: .84rem; vertical-align: middle; border: 1px solid #CBD5E1; padding: 8px; }
+        .celda-bloqueada-negra { background-color: #000000 !important; color: #000000 !important; pointer-events: none; user-select: none; }
+        .summary-box { background-color: #F8FAFC; border: 1px solid #CBD5E1; border-radius: 10px; padding: 12px 16px; margin-bottom: 20px; }
+        .sumatoria-strip { background-color: #EFF6FF; border: 1px dashed #143B6E; border-radius: 8px; padding: 8px 12px; margin-top: 8px; font-size: .88rem; }
+        .legal-text { display: block; color: #475569; font-size: .72rem; font-style: italic; margin-top: 4px; }
+        .sign-canvas { display: block; width: 100%; max-width: 360px; height: 120px; background: #fff; touch-action: none; cursor: crosshair; }
+        .signature-card { border: 1px solid #CBD5E1; border-radius: 12px; padding: 16px; height: 100%; }
+    </style>
+</head>
+<body>
+<main class="container py-4 py-lg-5">
+    <div class="row justify-content-center">
+        <div class="col-12 col-xl-11">
+            <a href="../OBSSanidad.php?modulo=formatos" class="btn btn-outline-primary btn-sm fw-bold mb-3">
+                <i class="fa-solid fa-arrow-left me-2"></i>Volver al Panel de Formatos
+            </a>
+            <div class="card form-card-custom">
+                <div class="form-header-custom d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <div>
+                        <h1 class="h4 m-0 fw-bold"><i class="fa-solid fa-truck-fast me-2"></i>FT-GSA-020: Acta de inspecciÃ³n sanitaria</h1>
+                        <p class="m-0 small text-light opacity-75">VehÃ­culos transportadores de alimentos</p>
+                    </div>
+                    <span class="badge bg-light text-dark px-3 py-2 fw-bold">AlcaldÃ­a de El Carmen de Viboral</span>
+                </div>
+                <div class="card-body p-4 p-md-5">
+                    <form id="form-acta-gsa-020">
+                        <input type="hidden" name="formato" value="020">
+                        <input type="hidden" name="id" value="<?= $v('id', $id) ?>">
+
+                        <h2 class="section-title mt-0">1. Datos generales y de identificaciÃ³n del vehÃ­culo</h2>
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label for="ciudad" class="form-label">Ciudad *</label>
+                                <input type="text" class="form-control" id="ciudad" name="ciudad" value="<?= $v('ciudad', 'El Carmen de Viboral') ?>" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="fecha_visita" class="form-label">Fecha de visita *</label>
+                                <input type="date" class="form-control" id="fecha_visita" name="fecha_visita" value="<?= $v('fecha_visita', date('Y-m-d')) ?>" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="acta_numero" class="form-label">Acta nÃºmero</label>
+                                <input type="text" class="form-control" id="acta_numero" name="acta_numero" value="<?= $v('acta_numero') ?>">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="nombre_propietario" class="form-label">Nombre del propietario *</label>
+                                <input type="text" class="form-control" id="nombre_propietario" name="nombre_propietario" value="<?= $v('nombre_propietario') ?>" required>
+                            </div>
+                            <div class="col-md-3">
+                                <label for="tipo_identificacion" class="form-label">Tipo de identificaciÃ³n</label>
+                                <select class="form-select" id="tipo_identificacion" name="tipo_identificacion">
+                                    <option value="">Seleccione</option>
+                                    <option value="C.C."<?= $selected('tipo_identificacion', 'C.C.') ?>>C.C.</option>
+                                    <option value="C.E."<?= $selected('tipo_identificacion', 'C.E.') ?>>C.E.</option>
+                                    <option value="NIT"<?= $selected('tipo_identificacion', 'NIT') ?>>NIT</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label for="numero_documento" class="form-label">NÃºmero de documento</label>
+                                <input type="text" class="form-control" id="numero_documento" name="numero_documento" value="<?= $v('numero_documento') ?>">
+                            </div>
+                            <div class="col-md-4">
+                                <label for="placa_vehiculo" class="form-label">Placa del vehÃ­culo</label>
+                                <input type="text" class="form-control" id="placa_vehiculo" name="placa_vehiculo" value="<?= $v('placa_vehiculo') ?>">
+                            </div>
+                            <div class="col-md-4">
+                                <label for="numero_inscripcion" class="form-label">NÃºmero de inscripciÃ³n *</label>
+                                <input type="text" class="form-control" id="numero_inscripcion" name="numero_inscripcion" value="<?= $v('numero_inscripcion') ?>" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="telefonos" class="form-label">TelÃ©fonos</label>
+                                <input type="text" class="form-control" id="telefonos" name="telefonos" value="<?= $v('telefonos') ?>">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="correo_propietario" class="form-label">Correo del propietario</label>
+                                <input type="email" class="form-control" id="correo_propietario" name="correo_propietario" value="<?= $v('correo_propietario') ?>">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="direccion_notificacion" class="form-label">DirecciÃ³n de notificaciÃ³n *</label>
+                                <input type="text" class="form-control" id="direccion_notificacion" name="direccion_notificacion" value="<?= $v('direccion_notificacion') ?>" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="departamento" class="form-label">Departamento *</label>
+                                <input type="text" class="form-control" id="departamento" name="departamento" value="<?= $v('departamento', 'Antioquia') ?>" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="municipio" class="form-label">Municipio *</label>
+                                <input type="text" class="form-control" id="municipio" name="municipio" value="<?= $v('municipio', 'El Carmen de Viboral') ?>" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="clase_vehiculo" class="form-label">Clase de vehÃ­culo</label>
+                                <select class="form-select" id="clase_vehiculo" name="clase_vehiculo">
+                                    <option value="">Seleccione</option>
+                                    <option value="Camioneta"<?= $selected('clase_vehiculo', 'Camioneta') ?>>Camioneta</option>
+                                    <option value="CamiÃ³n"<?= $selected('clase_vehiculo', 'CamiÃ³n') ?>>CamiÃ³n</option>
+                                    <option value="Moto"<?= $selected('clase_vehiculo', 'Moto') ?>>Moto</option>
+                                    <option value="Otro"<?= $selected('clase_vehiculo', 'Otro') ?>>Otro</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6 d-none" id="clase_vehiculo_cual_container">
+                                <label for="clase_vehiculo_cual" class="form-label">Cual</label>
+                                <input type="text" class="form-control" id="clase_vehiculo_cual" name="clase_vehiculo_cual" value="<?= $v('clase_vehiculo_cual') ?>">
+                            </div>
+                            <div class="col-md-4">
+                                <label for="marca" class="form-label">Marca *</label>
+                                <input type="text" class="form-control" id="marca" name="marca" value="<?= $v('marca') ?>" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="modelo" class="form-label">Modelo *</label>
+                                <input type="text" class="form-control" id="modelo" name="modelo" value="<?= $v('modelo') ?>" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="color" class="form-label">Color *</label>
+                                <input type="text" class="form-control" id="color" name="color" value="<?= $v('color') ?>" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="tipo_alimento_transportado" class="form-label">Tipo de alimento transportado *</label>
+                                <input type="text" class="form-control" id="tipo_alimento_transportado" name="tipo_alimento_transportado" value="<?= $v('tipo_alimento_transportado') ?>" required>
+                            </div>
+                            <div class="col-md-6">
+                                <span class="form-label d-block">Sistema de refrigeraciÃ³n</span>
+                                <div class="d-flex gap-4 pt-2">
+                                    <div class="form-check"><input class="form-check-input" type="radio" id="sistema_refrigeracion_si" name="sistema_refrigeracion" value="SI"<?= $checked('sistema_refrigeracion', 'SI') ?>><label class="form-check-label" for="sistema_refrigeracion_si">SÃ­</label></div>
+                                    <div class="form-check"><input class="form-check-input" type="radio" id="sistema_refrigeracion_no" name="sistema_refrigeracion" value="NO"<?= $checked('sistema_refrigeracion', 'NO') ?>><label class="form-check-label" for="sistema_refrigeracion_no">No</label></div>
+                                </div>
+                            </div>
+                            <div class="col-md-8">
+                                <label for="horario_dia_funcionamiento" class="form-label">Horario / dÃ­a de funcionamiento *</label>
+                                <input type="text" class="form-control" id="horario_dia_funcionamiento" name="horario_dia_funcionamiento" value="<?= $v('horario_dia_funcionamiento') ?>" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="numero_trabajadores" class="form-label">NÃºmero de trabajadores *</label>
+                                <input type="number" class="form-control" id="numero_trabajadores" name="numero_trabajadores" min="0" step="1" value="<?= $v('numero_trabajadores') ?>" required>
+                            </div>
+                        </div>
+
+                        <h2 class="section-title">2. Concepto sanitario de la Ãºltima visita</h2>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="ultima_visita_concepto" class="form-label">Concepto</label>
+                                <select class="form-select" id="ultima_visita_concepto" name="ultima_visita_concepto">
+                                    <option value="">Seleccione</option>
+                                    <option value="Favorable"<?= $selected('ultima_visita_concepto', 'Favorable') ?>>Favorable</option>
+                                    <option value="Desfavorable"<?= $selected('ultima_visita_concepto', 'Desfavorable') ?>>Desfavorable</option>
+                                    <option value="Favorable con requerimientos"<?= $selected('ultima_visita_concepto', 'Favorable con requerimientos') ?>>Favorable con requerimientos</option>
+                                    <option value="Otro - Especifique"<?= $selected('ultima_visita_concepto', 'Otro - Especifique') ?>>Otro - Especifique</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6 d-none" id="ultima_visita_concepto_cual_container">
+                                <label for="ultima_visita_concepto_cual" class="form-label">Especifique otro concepto</label>
+                                <input type="text" class="form-control" id="ultima_visita_concepto_cual" name="ultima_visita_concepto_cual" value="<?= $v('ultima_visita_concepto_cual') ?>">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="ultima_visita_fecha" class="form-label">Fecha de la Ãºltima visita</label>
+                                <input type="date" class="form-control" id="ultima_visita_fecha" name="ultima_visita_fecha" value="<?= $v('ultima_visita_fecha') ?>">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="porcentaje_cumplimiento_ultima" class="form-label">Porcentaje de cumplimiento de la Ãºltima visita</label>
+                                <div class="input-group"><input type="number" class="form-control" id="porcentaje_cumplimiento_ultima" name="porcentaje_cumplimiento_ultima" min="0" max="100" step="0.01" value="<?= $v('porcentaje_cumplimiento_ultima') ?>"><span class="input-group-text">%</span></div>
+                            </div>
+                        </div>
+
+                        <h2 class="section-title">3. Motivo de la visita</h2>
+                        <?php
+                        $motivos = [
+                            'ProgramaciÃ³n',
+                            'Solicitud del interesado',
+                            'Solicitud oficial',
+                            'EvaluaciÃ³n',
+                            'Evento de interÃ©s en salud pÃºblica',
+                            'Asociada a Peticiones Quejas y Reclamos - PQR',
+                            'Solicitud de prÃ¡ctica de pruebas',
+                            'Procesos sancionatorios administrativos',
+                        ];
+                        ?>
+                        <div class="row g-2 bg-light border rounded p-3 mx-0">
+                            <?php foreach ($motivos as $index => $motivo): $inputId = 'motivo_visita_' . $index; ?>
+                                <div class="col-12 col-md-6">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" name="motivo_visita[]" id="<?= $inputId ?>" value="<?= htmlspecialchars($motivo, ENT_QUOTES, 'UTF-8') ?>"<?= $checked('motivo_visita', $motivo) ?>>
+                                        <label class="form-check-label" for="<?= $inputId ?>"><?= htmlspecialchars($motivo, ENT_QUOTES, 'UTF-8') ?></label>
+                                    </div>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
+
+                        <h2 class="section-title">4. EvaluaciÃ³n y calificaciÃ³n de bloques</h2>
+                        <p class="small text-muted">A = Aceptable (100% de la ponderaciÃ³n del aspecto); AR = Aceptable con Requerimiento (50%); I = Inaceptable (0%). Marque C de forma independiente si el aspecto es crÃ­tico.</p>
+                        <?php foreach ($bloques as $numero => $bloque): ?>
+                            <h3 class="block-title">Bloque <?= $numero ?>: <?= htmlspecialchars($bloque['titulo'], ENT_QUOTES, 'UTF-8') ?></h3>
+                            <?php if (!empty($bloque['referencia'])): ?><p class="legal-text"><?= htmlspecialchars($bloque['referencia'], ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?>
+                            <p class="small fw-bold text-primary">PonderaciÃ³n del bloque: <?= $ponderacionesBloque[$numero] ?>% del total</p>
+                            <div class="table-responsive">
+                                <table class="table table-custom align-middle">
+                                    <thead>
+                                        <tr>
+                                            <th style="width: 38%;">Aspecto evaluado</th>
+                                            <th style="width: 8%;">A</th>
+                                            <th style="width: 8%;">AR</th>
+                                            <th style="width: 8%;">I</th>
+                                            <th style="width: 8%;">C<br><small>CrÃ­tico</small></th>
+                                            <th style="width: 30%;">Hallazgos *</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                    <?php foreach ($bloque['items'] as $item): 
+                                        [$codigo, $titulo] = $item; 
+                                        $referencia = $item[2] ?? ''; 
+                                        $vals = $valoresAspecto[$codigo]; 
+                                    ?>
+                                        <tr>
+                                            <td>
+                                                <strong><?= htmlspecialchars($titulo, ENT_QUOTES, 'UTF-8') ?></strong>
+                                                <span class="legal-text">PonderaciÃ³n mÃ¡xima: <?= $vals['A'] ?>%</span>
+                                                <?php if ($referencia !== ''): ?><span class="legal-text"><?= htmlspecialchars($referencia, ENT_QUOTES, 'UTF-8') ?></span><?php endif; ?>
+                                            </td>
+                                            <?php foreach (['A', 'AR', 'I'] as $calificacion): 
+                                                $puntaje = $vals[$calificacion];
+                                                if ($puntaje === null): ?>
+                                                    <td class="text-center celda-bloqueada-negra" title="No aplica"></td>
+                                                <?php else: 
+                                                    $radioId = 'eval_' . $codigo . '_' . strtolower($calificacion); ?>
+                                                    <td class="text-center">
+                                                        <div class="d-flex flex-column align-items-center">
+                                                            <input class="form-check-input mb-1" type="radio" id="<?= $radioId ?>" name="eval_<?= $codigo ?>" value="<?= $calificacion ?>"<?= $checked('eval_' . $codigo, $calificacion) ?> required>
+                                                            <small class="fw-bold text-muted"><?= $puntaje ?></small>
+                                                        </div>
+                                                    </td>
+                                                <?php endif; ?>
+                                            <?php endforeach; ?>
+                                            <td class="text-center"><input class="form-check-input critico-item" type="checkbox" id="critico_<?= $codigo ?>" name="critico_<?= $codigo ?>" value="1"<?= $checked('critico_' . $codigo, '1') ?>></td>
+                                            <td><textarea class="form-control form-control-sm hallazgo-item" name="hallazgos_<?= $codigo ?>" rows="2" required><?= $v('hallazgos_' . $codigo) ?></textarea></td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="summary-box" aria-live="polite">
+                                <div class="row g-2 text-center align-items-center">
+                                    <div class="col-6 col-md"><strong>Favorables (A):</strong> <span id="conteo-a-bloque-<?= $numero ?>">0</span></div>
+                                    <div class="col-6 col-md"><strong>Requerimientos (AR):</strong> <span id="conteo-ar-bloque-<?= $numero ?>">0</span></div>
+                                    <div class="col-6 col-md"><strong>Desfavorables (I):</strong> <span id="conteo-i-bloque-<?= $numero ?>">0</span></div>
+                                    <div class="col-6 col-md"><strong>% Bloque (<?= $ponderacionesBloque[$numero] ?>%):</strong> <span id="cumplimiento-bloque-<?= $numero ?>">Pendiente</span></div>
+                                    <div class="col-12"><strong>Aporte al cumplimiento total:</strong> <span id="aporte-bloque-<?= $numero ?>">Pendiente</span></div>
+                                </div>
+                                <div class="sumatoria-strip row g-2 text-center align-items-center">
+                                    <div class="col-12 col-md-3 fw-bold text-primary">Sumatoria de cada calificaciÃ³n:</div>
+                                    <div class="col-4 col-md-3"><strong>Suma A:</strong> <span id="suma-a-bloque-<?= $numero ?>">0</span></div>
+                                    <div class="col-4 col-md-3"><strong>Suma AR:</strong> <span id="suma-ar-bloque-<?= $numero ?>">0</span></div>
+                                    <div class="col-4 col-md-3"><strong>Suma I:</strong> <span id="suma-i-bloque-<?= $numero ?>">0</span></div>
+                                </div>
+                                <input type="hidden" name="porcentaje_bloque_<?= $numero ?>" id="input-porcentaje-bloque-<?= $numero ?>" value="<?= $v('porcentaje_bloque_' . $numero) ?>">
+                                <input type="hidden" name="aporte_bloque_<?= $numero ?>" id="input-aporte-bloque-<?= $numero ?>" value="<?= $v('aporte_bloque_' . $numero) ?>">
+                                <input type="hidden" name="conteo_a_bloque_<?= $numero ?>" id="input-conteo-a-bloque-<?= $numero ?>" value="<?= $v('conteo_a_bloque_' . $numero, '0') ?>">
+                                <input type="hidden" name="conteo_ar_bloque_<?= $numero ?>" id="input-conteo-ar-bloque-<?= $numero ?>" value="<?= $v('conteo_ar_bloque_' . $numero, '0') ?>">
+                                <input type="hidden" name="conteo_i_bloque_<?= $numero ?>" id="input-conteo-i-bloque-<?= $numero ?>" value="<?= $v('conteo_i_bloque_' . $numero, '0') ?>">
+                                <input type="hidden" name="suma_a_bloque_<?= $numero ?>" id="input-suma-a-bloque-<?= $numero ?>" value="<?= $v('suma_a_bloque_' . $numero, '0') ?>">
+                                <input type="hidden" name="suma_ar_bloque_<?= $numero ?>" id="input-suma-ar-bloque-<?= $numero ?>" value="<?= $v('suma_ar_bloque_' . $numero, '0') ?>">
+                                <input type="hidden" name="suma_i_bloque_<?= $numero ?>" id="input-suma-i-bloque-<?= $numero ?>" value="<?= $v('suma_i_bloque_' . $numero, '0') ?>">
+                            </div>
+                        <?php endforeach; ?>
+
+                        <h2 class="section-title">5. Concepto sanitario final y nivel de cumplimiento</h2>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="concepto_sanitario_final" class="form-label">Concepto sanitario final</label>
+                                <input type="text" class="form-control" id="concepto_sanitario_final_visual" value="<?= $v('concepto_sanitario_final', 'Pendiente de calificaciÃ³n') ?>" readonly>
+                                <input type="hidden" name="concepto_sanitario_final" id="concepto_sanitario_final" value="<?= $v('concepto_sanitario_final') ?>">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="porcentaje_cumplimiento_total" class="form-label">Porcentaje de cumplimiento total</label>
+                                <div class="input-group"><input type="number" class="form-control" id="porcentaje_cumplimiento_total" name="porcentaje_cumplimiento_total" min="0" max="100" step="0.01" value="<?= $v('porcentaje_cumplimiento_total') ?>" readonly><span class="input-group-text">%</span></div>
+                            </div>
+                        </div>
+
+                        <h2 class="section-title">6. Muestras, requerimientos y medidas</h2>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="numero_total_muestras" class="form-label">NÃºmero total de muestras</label>
+                                <input type="number" class="form-control" id="numero_total_muestras" name="numero_total_muestras" min="0" step="1" value="<?= $v('numero_total_muestras') ?>">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="numero_acta_toma_muestras" class="form-label">NÃºmero de acta de toma de muestras</label>
+                                <input type="text" class="form-control" id="numero_acta_toma_muestras" name="numero_acta_toma_muestras" value="<?= $v('numero_acta_toma_muestras') ?>">
+                            </div>
+                            <div class="col-12">
+                                <label for="requerimientos_sanitarios" class="form-label">Requerimientos sanitarios (Texto fijo normativo)</label>
+                                <textarea class="form-control" id="requerimientos_sanitarios" name="requerimientos_sanitarios" rows="2" readonly><?= htmlspecialchars($textoRequerimientoFijo, ENT_QUOTES, 'UTF-8') ?></textarea>
+                            </div>
+                            <div class="col-12">
+                                <span class="form-label d-block">AplicaciÃ³n de medida de seguridad</span>
+                                <div class="d-flex flex-wrap gap-4 mb-2">
+                                    <div class="form-check"><input class="form-check-input" type="radio" id="aplicacion_medida_si" name="aplicacion_medida_seguridad" value="SÃ­"<?= $checked('aplicacion_medida_seguridad', 'SÃ­') ?>><label class="form-check-label" for="aplicacion_medida_si">SÃ­</label></div>
+                                    <div class="form-check"><input class="form-check-input" type="radio" id="aplicacion_medida_no" name="aplicacion_medida_seguridad" value="No"<?= $checked('aplicacion_medida_seguridad', 'No') ?>><label class="form-check-label" for="aplicacion_medida_no">No</label></div>
+                                </div>
+                                <div class="d-none" id="aplicacion_medida_seguridad_cual_container">
+                                    <label for="aplicacion_medida_seguridad_cual" class="form-label">CuÃ¡l</label>
+                                    <input type="text" class="form-control" id="aplicacion_medida_seguridad_cual" name="aplicacion_medida_seguridad_cual" value="<?= $v('aplicacion_medida_seguridad_cual') ?>">
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <h3 class="h6 fw-bold text-primary mt-2 mb-2">VI. Observaciones</h3>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="observaciones_autoridad" class="form-label">Por parte de la autoridad sanitaria:</label>
+                                <textarea class="form-control" id="observaciones_autoridad" name="observaciones_autoridad" rows="4"><?= $v('observaciones_autoridad', $v('observaciones')) ?></textarea>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="observaciones_establecimiento" class="form-label">Por parte del establecimiento:</label>
+                                <textarea class="form-control" id="observaciones_establecimiento" name="observaciones_establecimiento" rows="4"><?= $v('observaciones_establecimiento') ?></textarea>
+                            </div>
+                        </div>
+
+                        <h2 class="section-title">7. NotificaciÃ³n y firmas (AutomÃ¡tica)</h2>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-3">
+                                <label for="fecha_notificacion_dia" class="form-label">DÃ­a</label>
+                                <input type="text" class="form-control" id="fecha_notificacion_dia" name="fecha_notificacion_dia" value="<?= htmlspecialchars((string)$diaAuto, ENT_QUOTES, 'UTF-8') ?>" readonly>
+                            </div>
+                            <div class="col-md-3">
+                                <label for="fecha_notificacion_mes" class="form-label">Mes</label>
+                                <input type="text" class="form-control" id="fecha_notificacion_mes" name="fecha_notificacion_mes" value="<?= htmlspecialchars((string)$mesAuto, ENT_QUOTES, 'UTF-8') ?>" readonly>
+                            </div>
+                            <div class="col-md-3">
+                                <label for="fecha_notificacion_ano" class="form-label">AÃ±o</label>
+                                <input type="text" class="form-control" id="fecha_notificacion_ano" name="fecha_notificacion_ano" value="<?= htmlspecialchars((string)$anoAuto, ENT_QUOTES, 'UTF-8') ?>" readonly>
+                            </div>
+                            <div class="col-md-3">
+                                <label for="fecha_notificacion_ciudad" class="form-label">Ciudad</label>
+                                <input type="text" class="form-control" id="fecha_notificacion_ciudad" name="fecha_notificacion_ciudad" value="<?= htmlspecialchars((string)$ciudadAuto, ENT_QUOTES, 'UTF-8') ?>" readonly>
+                            </div>
+                        </div>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <section class="signature-card">
+                                    <h3 class="h6 fw-bold text-primary">Por parte de los funcionarios que realizan la visita</h3>
+                                    <label class="form-label" for="canvas-firma-inspector-020">Firma</label>
+                                    <canvas class="sign-canvas border rounded canvas-firma-dispositivo" id="canvas-firma-inspector-020" data-nombre-firma="firma_inspector" data-limpiar="clear-firma-inspector-020"></canvas>
+                                    <button type="button" class="btn btn-sm btn-outline-warning mt-2" id="clear-firma-inspector-020" data-limpiar>Limpiar firma</button>
+                                    <div class="mt-3"><label for="inspector_nombre" class="form-label">Nombre</label><input type="text" class="form-control" id="inspector_nombre" name="inspector_nombre" value="<?= $v('inspector_nombre') ?>"></div>
+                                    <div class="mt-3"><label for="inspector_cedula" class="form-label">CÃ©dula</label><input type="text" class="form-control" id="inspector_cedula" name="inspector_cedula" value="<?= $v('inspector_cedula') ?>"></div>
+                                    <div class="mt-3"><label for="inspector_cargo" class="form-label">Cargo</label><input type="text" class="form-control" id="inspector_cargo" name="inspector_cargo" value="<?= $v('inspector_cargo') ?>"></div>
+                                    <div class="mt-3"><label for="inspector_institucion" class="form-label">InstituciÃ³n</label><input type="text" class="form-control" id="inspector_institucion" name="inspector_institucion" value="<?= $v('inspector_institucion') ?>"></div>
+                                </section>
+                            </div>
+                            <div class="col-md-6">
+                                <section class="signature-card">
+                                    <h3 class="h6 fw-bold text-primary">Por parte del establecimiento</h3>
+                                    <label class="form-label" for="canvas-firma-propietario-020">Firma</label>
+                                    <canvas class="sign-canvas border rounded canvas-firma-dispositivo" id="canvas-firma-propietario-020" data-nombre-firma="firma_propietario" data-limpiar="clear-firma-propietario-020"></canvas>
+                                    <button type="button" class="btn btn-sm btn-outline-warning mt-2" id="clear-firma-propietario-020" data-limpiar>Limpiar firma</button>
+                                    <div class="mt-3"><label for="propietario_nombre" class="form-label">Nombre</label><input type="text" class="form-control" id="propietario_nombre" name="propietario_nombre" value="<?= $v('propietario_nombre') ?>"></div>
+                                    <div class="mt-3"><label for="propietario_cedula" class="form-label">CÃ©dula</label><input type="text" class="form-control" id="propietario_cedula" name="propietario_cedula" value="<?= $v('propietario_cedula') ?>"></div>
+                                    <div class="mt-3"><label for="propietario_cargo" class="form-label">Cargo</label><input type="text" class="form-control" id="propietario_cargo" name="propietario_cargo" value="<?= $v('propietario_cargo') ?>"></div>
+                                </section>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-end flex-wrap gap-3 mt-5 pt-3 border-top">
+                            <button type="button" class="btn btn-secondary px-4 py-2 fw-bold btn-guardar-solo" data-formato="020">
+                                <i class="fa-solid fa-floppy-disk me-2"></i>Guardar
+                            </button>
+                            <button type="button" class="btn btn-primary px-4 py-2 fw-bold btn-guardar-exportar" data-formato="020">
+                                <i class="fa-solid fa-file-pdf me-2"></i>Guardar y exportar PDF
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+<script>
+const valoresAspectoFt020 = <?= json_encode($valoresAspecto) ?>;
+const ponderacionesBloqueFt020 = <?= json_encode($ponderacionesBloque) ?>;
+const firmasEdicion = {
+    inspector: <?= json_encode($registro_data['firma_inspector'] ?? '', JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>,
+    propietario: <?= json_encode($registro_data['firma_propietario'] ?? '', JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+    const form = document.getElementById('form-acta-gsa-020');
+    const medidaSi = document.getElementById('aplicacion_medida_si');
+    const medidaNo = document.getElementById('aplicacion_medida_no');
+    const medidaContainer = document.getElementById('aplicacion_medida_seguridad_cual_container');
+    const medidaInput = document.getElementById('aplicacion_medida_seguridad_cual');
+    let medidaForzadaPorCritico = false;
+
+    const formatearNumero = (num) => {
+        return Number.isInteger(num) ? String(num) : num.toFixed(1).replace(/\.0$/, '');
+    };
+
+    const calcularCalificaciones = () => {
+        const aportes = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+        const conteos = {
+            1: { A: 0, AR: 0, I: 0 },
+            2: { A: 0, AR: 0, I: 0 },
+            3: { A: 0, AR: 0, I: 0 },
+            4: { A: 0, AR: 0, I: 0 },
+            5: { A: 0, AR: 0, I: 0 }
+        };
+        const sumas = {
+            1: { A: 0, AR: 0, I: 0 },
+            2: { A: 0, AR: 0, I: 0 },
+            3: { A: 0, AR: 0, I: 0 },
+            4: { A: 0, AR: 0, I: 0 },
+            5: { A: 0, AR: 0, I: 0 }
+        };
+        let completo = true;
+        let calificacionesCompletas = true;
+        let criticoInaceptable = false;
+        const completoPorBloque = { 1: true, 2: true, 3: true, 4: true, 5: true };
+
+        Object.entries(valoresAspectoFt020).forEach(([codigo, valores]) => {
+            const calificacion = form.querySelector(`[name="eval_${codigo}"]:checked`)?.value || '';
+            const hallazgo = form.querySelector(`[name="hallazgos_${codigo}"]`).value.trim();
+            const critico = form.querySelector(`[name="critico_${codigo}"]`).checked;
+            const bloque = codigo.split('_')[0];
+
+            if (calificacion && Object.prototype.hasOwnProperty.call(conteos[bloque], calificacion)) {
+                conteos[bloque][calificacion]++;
+                const valorCalificacion = valores[calificacion] ?? 0;
+                sumas[bloque][calificacion] += valorCalificacion;
+                aportes[bloque] += valorCalificacion;
+            } else {
+                completo = false;
+                calificacionesCompletas = false;
+                completoPorBloque[bloque] = false;
+            }
+
+            if (!hallazgo) completo = false;
+
+            const aporteActual = calificacion ? (valores[calificacion] ?? 0) : 0;
+            let campoAporte = form.querySelector(`[name="aporte_${codigo}"]`);
+            if (!campoAporte) {
+                campoAporte = document.createElement('input');
+                campoAporte.type = 'hidden';
+                campoAporte.name = `aporte_${codigo}`;
+                form.appendChild(campoAporte);
+            }
+            campoAporte.value = String(aporteActual);
+
+            if (critico && calificacion === 'I') criticoInaceptable = true;
+        });
+
+        let total = 0;
+        Object.entries(ponderacionesBloqueFt020).forEach(([bloque, ponderacion]) => {
+            const aporte = aportes[bloque];
+            const cumplimiento = (aporte / ponderacion) * 100;
+            total += aporte;
+
+            ['A', 'AR', 'I'].forEach((cal) => {
+                const suf = cal.toLowerCase();
+                document.getElementById(`conteo-${suf}-bloque-${bloque}`).textContent = String(conteos[bloque][cal]);
+                document.getElementById(`input-conteo-${suf}-bloque-${bloque}`).value = String(conteos[bloque][cal]);
+                
+                const sumaFmt = formatearNumero(sumas[bloque][cal]);
+                document.getElementById(`suma-${suf}-bloque-${bloque}`).textContent = sumaFmt;
+                document.getElementById(`input-suma-${suf}-bloque-${bloque}`).value = sumaFmt;
+            });
+
+            document.getElementById(`cumplimiento-bloque-${bloque}`).textContent = completoPorBloque[bloque]
+                ? `${cumplimiento.toFixed(1)}%`
+                : 'Pendiente de calificar';
+            document.getElementById(`aporte-bloque-${bloque}`).textContent = completoPorBloque[bloque]
+                ? `${formatearNumero(aporte)}%`
+                : 'Pendiente de calificar';
+            document.getElementById(`input-porcentaje-bloque-${bloque}`).value = completoPorBloque[bloque] ? cumplimiento.toFixed(1) : '';
+            document.getElementById(`input-aporte-bloque-${bloque}`).value = completoPorBloque[bloque] ? formatearNumero(aporte) : '';
+        });
+
+        const porcentajeTotal = calificacionesCompletas ? total : 0;
+        const concepto = !calificacionesCompletas ? '' : (criticoInaceptable
+            ? 'Desfavorable'
+            : (total >= 90 ? 'Favorable' : (total >= 60 ? 'Favorable con requerimientos' : 'Desfavorable')));
+        document.getElementById('porcentaje_cumplimiento_total').value = calificacionesCompletas ? porcentajeTotal.toFixed(2) : '';
+        document.getElementById('concepto_sanitario_final').value = concepto;
+        document.getElementById('concepto_sanitario_final_visual').value = concepto || 'Pendiente de calificaciÃ³n';
+        form.querySelector('[name="porcentaje_total"]').value = calificacionesCompletas ? porcentajeTotal.toFixed(2) : '';
+
+        if (criticoInaceptable) {
+            medidaSi.checked = true;
+            medidaForzadaPorCritico = true;
+        } else if (medidaForzadaPorCritico) {
+            medidaSi.checked = false;
+            medidaNo.checked = false;
+            medidaForzadaPorCritico = false;
+        }
+        medidaContainer.classList.toggle('d-none', !medidaSi.checked);
+        medidaInput.required = criticoInaceptable || medidaSi.checked;
+
+        const aviso = document.getElementById('aviso-critico-ft020');
+        aviso.classList.toggle('d-none', !criticoInaceptable);
+        aviso.setAttribute('aria-hidden', criticoInaceptable ? 'false' : 'true');
+        return { completo, criticoInaceptable };
+    };
+
+    form.querySelectorAll('input[name^="eval_"], input.critico-item, textarea.hallazgo-item').forEach((input) => {
+        input.addEventListener('change', calcularCalificaciones);
+        input.addEventListener('input', calcularCalificaciones);
+    });
+    form.querySelectorAll('[name="aplicacion_medida_seguridad"]').forEach((radio) => {
+        radio.addEventListener('change', () => {
+            if (medidaForzadaPorCritico) {
+                calcularCalificaciones();
+            } else {
+                medidaContainer.classList.toggle('d-none', !medidaSi.checked);
+                medidaInput.required = medidaSi.checked;
+            }
+        });
+    });
+    document.addEventListener('click', (event) => {
+        const boton = event.target.closest('.btn-guardar-solo[data-formato="020"], .btn-guardar-exportar[data-formato="020"]');
+        if (!boton) return;
+        const resultado = calcularCalificaciones();
+        if (!resultado.completo || !form.checkValidity()) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            form.reportValidity();
+            return;
+        }
+        if (resultado.criticoInaceptable && medidaNo.checked) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            medidaSi.checked = true;
+            medidaNo.checked = false;
+            medidaContainer.classList.remove('d-none');
+            medidaInput.required = true;
+            form.reportValidity();
+        }
+    }, true);
+
+    form.insertAdjacentHTML('afterbegin', '<input type="hidden" name="porcentaje_total" value="">');
+    form.insertAdjacentHTML('afterbegin', '<div id="aviso-critico-ft020" class="alert alert-danger d-none" role="alert" aria-hidden="true"><strong>Hallazgo crÃ­tico calificado como I:</strong> el concepto sanitario es desfavorable y debe aplicarse una medida sanitaria de seguridad. Indique cuÃ¡l antes de guardar o exportar.</div>');
+    calcularCalificaciones();
+
+    const dependientes = [
+        ['clase_vehiculo', 'clase_vehiculo_cual_container', 'clase_vehiculo_cual', 'Otro'],
+        ['ultima_visita_concepto', 'ultima_visita_concepto_cual_container', 'ultima_visita_concepto_cual', 'Otro - Especifique']
+    ];
+    dependientes.forEach(([selectId, containerId, inputId, visibleValue]) => {
+        const select = document.getElementById(selectId);
+        const container = document.getElementById(containerId);
+        const input = document.getElementById(inputId);
+        const actualizar = () => {
+            const visible = select.value === visibleValue;
+            container.classList.toggle('d-none', !visible);
+            input.required = visible;
+            if (!visible) input.value = '';
+        };
+        select.addEventListener('change', actualizar);
+        actualizar();
+    });
+
+    [
+        ['canvas-firma-inspector-020', firmasEdicion.inspector],
+        ['canvas-firma-propietario-020', firmasEdicion.propietario]
+    ].forEach(([id, source]) => {
+        if (typeof source !== 'string' || !source.startsWith('data:image/')) return;
+        const canvas = document.getElementById(id);
+        const image = new Image();
+        image.onload = () => {
+            canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+            canvas.setAttribute('data-vacio', 'false');
+        };
+        image.src = source;
+    });
+});
+</script>
+<script src="../assets/obs-sanidad/OBSSanidad.auth.js?v=<?= filemtime(__DIR__ . '/../assets/obs-sanidad/OBSSanidad.auth.js') ?>"></script>
+<script src="../assets/obs-sanidad/OBSSanidad.core.js"></script>
+<script src="../assets/obs-sanidad/OBSSanidad.forms.js?v=<?= filemtime(__DIR__ . '/../assets/obs-sanidad/OBSSanidad.forms.js') ?>"></script>
+<script src="../assets/obs-sanidad/OBSSanidad.exports.js?v=<?= filemtime(__DIR__ . '/../assets/obs-sanidad/OBSSanidad.exports.js') ?>"></script>
+<script src="../assets/obs-sanidad/OBSSanidad.utils.js"></script>
+<script src="../assets/obs-sanidad/OBSSanidad.camera.js"></script>
+<script src="../app-offline.js?v=<?= filemtime(__DIR__ . '/../app-offline.js') ?>"></script>
+</body>
+</html>
+
+================================================
+ARCHIVO: formatos\form-ft-gsa-044.php
+<?php
+require_once __DIR__ . '/../config.php';
+$data = [];
+$id = $_GET['id'] ?? '';
+if ($id !== '') {
+    $pdo = getDBConnection();
+    $stmt = $pdo->prepare('SELECT datos_json FROM actas_inspeccion WHERE id = :id');
+    $stmt->execute([':id' => $id]);
+    $row = $stmt->fetch(PDO::FETCH_ASSOC);
+    if ($row && $row['datos_json']) $data = json_decode($row['datos_json'], true) ?: [];
+}
+$planRows = is_array($data['plan'] ?? null) ? $data['plan'] : [];
+foreach ($planRows as $index => $row) {
+    if (!is_array($row)) continue;
+    foreach ($row as $field => $value) $data["plan[$index][$field]"] = $value;
+}
+$v = static function (string $key, string $default = '') use ($data): string {
+    $value = $data[$key] ?? $default;
+    return htmlspecialchars(is_scalar($value) ? (string) $value : '', ENT_QUOTES, 'UTF-8');
+};
+$identificacion = [
+    'municipio' => ['Municipio', 'text', 'El Carmen de Viboral'],
+    'fecha_visita' => ['Fecha', 'date', date('Y-m-d')],
+    'evento_hhs' => ['Evento HHS', 'text', ''],
+    'visita_numero' => ['Visita N.Â°', 'text', ''],
+    'duracion' => ['DuraciÃ³n de la visita', 'text', ''],
+    'area_m2' => ['Ãrea (mÂ²)', 'number', ''],
+    'habitaciones' => ['NÃºmero de habitaciones', 'number', ''],
+    'adhesivo_numero' => ['Adhesivo N.Â°', 'text', ''],
+    'tipo_sujeto' => ['Tipo de sujeto', 'text', ''],
+    'razon_social' => ['Nombre o razÃ³n social', 'text', ''],
+    'nit_mercantil' => ['NIT o nÃºmero mercantil', 'text', ''],
+    'direccion' => ['DirecciÃ³n', 'text', ''],
+    'telefono' => ['TelÃ©fono / celular', 'tel', ''],
+    'fax' => ['Fax', 'text', ''],
+    'representante_legal' => ['Representante legal', 'text', ''],
+    'propietario' => ['Propietario', 'text', ''],
+    'administrador' => ['Administrador', 'text', ''],
+    'total_empleados' => ['Total empleados', 'number', ''],
+    'profesionales' => ['Profesionales', 'number', ''],
+    'operarios' => ['Operarios', 'number', ''],
+    'administrativos' => ['Administrativos', 'number', ''],
+    'barrio_vereda_corregimiento' => ['Barrio / vereda / corregimiento', 'text', ''],
+    'zona' => ['Zona', 'text', ''],
+    'fecha_ultima_visita' => ['Fecha de Ãºltima visita', 'date', ''],
+    'concepto_ultima_visita' => ['Concepto emitido en Ãºltima visita', 'text', ''],
+    'evento_numero' => ['Evento N.Â°', 'text', ''],
+    'email' => ['E-mail', 'email', ''],
+    'funcionario_nombre' => ['Funcionario', 'text', ''],
+    'funcionario_cedula' => ['CÃ©dula del funcionario', 'text', ''],
+    'funcionario_nombre_2' => ['Segundo funcionario', 'text', ''],
+    'funcionario_cedula_2' => ['CÃ©dula del segundo funcionario', 'text', ''],
+];
+$criterios = [
+    'Condiciones generales' => [
+        'UbicaciÃ³n del establecimiento y alejamiento de botaderos.',
+        'DiseÃ±o que impida el ingreso y proliferaciÃ³n de roedores e insectos.',
+        'SeparaciÃ³n fÃ­sica de Ã¡reas y actividades incompatibles.',
+        'Ausencia de objetos en desuso.',
+        'Sifones con rejillas de protecciÃ³n.',
+        'Redes elÃ©ctricas aisladas y protegidas.',
+        'Paredes en buen estado y de fÃ¡cil limpieza.',
+        'Pisos en buen estado y de fÃ¡cil limpieza.',
+        'Techos en buen estado y de fÃ¡cil limpieza.',
+        'Ausencia de animales domÃ©sticos.',
+        'IluminaciÃ³n adecuada.',
+        'VentilaciÃ³n adecuada.',
+        'Avisos informativos y seÃ±alizaciÃ³n requeridos.',
+        'ProhibiciÃ³n de elementos para fumar conforme a la Ley 1335 de 2009.',
+    ],
+    'Condiciones de saneamiento' => [
+        'Disponibilidad de agua potable y presiÃ³n suficiente.',
+        'Tanque de almacenamiento de agua limpio y protegido.',
+        'Servicios sanitarios suficientes y dotados.',
+        'Productos quÃ­micos rotulados y almacenados de forma segura.',
+        'Procedimientos de limpieza y desinfecciÃ³n.',
+        'Ãrea y elemento lava escobas.',
+        'Almacenamiento adecuado de basuras.',
+        'Recipientes para residuos con bolsa y tapa.',
+        'Control integral de plagas.',
+    ],
+    'Zona de lavanderÃ­a y de ropas' => [
+        'Ãreas de lavado con techos, paredes y pisos antideslizantes.',
+        'Secado y planchado sin riesgo de contaminaciÃ³n.',
+        'Almacenamiento protegido de lencerÃ­a limpia.',
+    ],
+    'CaracterÃ­sticas del Ã¡rea fÃ­sica de habitaciones' => [
+        'Techos de habitaciones en buen estado y limpios.',
+        'Pisos de habitaciones en buen estado y limpios.',
+        'Paredes de habitaciones en buen estado y limpias.',
+        'Mobiliario en contacto con el cuerpo, limpio y en buen estado.',
+        'Colchones y almohadas limpios y sin manchas.',
+        'Forros de protecciÃ³n en colchones y almohadas.',
+        'LencerÃ­a limpia y protegida.',
+    ],
+    'Manejo de emergencias' => [
+        'DocumentaciÃ³n de procedimientos para la atenciÃ³n de emergencias.',
+        'Extintores recargados, accesibles y seÃ±alizados.',
+        'BotiquÃ­n de primeros auxilios dotado.',
+        'Ruta de evacuaciÃ³n y salidas de emergencia seÃ±alizadas segÃºn la ResoluciÃ³n 1016 de 1989.',
+    ],
+];
+$opciones = ['' => 'Seleccione', 'C' => 'Cumple (2)', 'P' => 'Cumple parcialmente (1)', 'NC' => 'No cumple (0)', 'NA' => 'No aplica', 'NO' => 'No observado'];
+$medidasSeleccionadas = (array) ($data['medidas_sanitarias'] ?? $data['medidas_sanitarias[]'] ?? []);
+?>
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FT-GSA-044 Â· Visita a hospedajes</title><link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet"><link rel="stylesheet" href="../assets/obs-sanidad/OBSSanidad.css"><style>body{background:#f1f5f9}.form-shell{max-width:1200px;margin:28px auto;padding:24px;background:#fff;border:1px solid #e2e8f0;border-radius:16px;box-shadow:0 4px 20px rgba(20,59,110,.08)}.section-title{color:#143b6e;font-size:1.1rem;font-weight:700;border-bottom:2px solid #e2e8f0;padding-bottom:8px;margin:26px 0 16px}.criterion{min-width:360px}</style></head>
+<body><main class="form-shell"><a href="../OBSSanidad.php?modulo=formatos" class="btn btn-outline-primary btn-sm fw-bold mb-3">â† Volver a formatos</a><header class="rounded-top p-3 text-white" style="background:#143b6e"><h1 class="h4 mb-1">FT-GSA-044 Â· Acta de visita a hoteles, moteles, residencias y hospedajes</h1><div class="small">EvaluaciÃ³n sanitaria Â· Ley 09 de 1979 y normas aplicables</div></header>
+<form id="form-acta-gsa-044" action="../plantillas/plantilla_acta_044_pdf.php" method="POST" target="_blank" data-edicion="<?= htmlspecialchars(json_encode($data, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT), ENT_QUOTES, 'UTF-8') ?>"><input type="hidden" name="formato" value="044"><input type="hidden" name="id" value="<?= $v('id', $id) ?>">
+<h2 class="section-title">Encabezado e informaciÃ³n del establecimiento</h2><div class="row g-3">
+<?php foreach ($identificacion as $key => [$label, $type, $default]): ?><div class="col-md-4"><label class="form-label" for="<?= $key ?>"><?= htmlspecialchars($label, ENT_QUOTES, 'UTF-8') ?></label><input id="<?= $key ?>" class="form-control" type="<?= $type ?>" name="<?= $key ?>" value="<?= $v($key, $default) ?>"<?= $type === 'number' ? ' min="0" step="any"' : '' ?>></div><?php endforeach; ?>
+</div>
+<h2 class="section-title">Ãtems a evaluar</h2><p class="text-muted">C = Cumple (2); cumple parcialmente = 1; no cumple = 0; NA = No aplica; NO = No observado.</p>
+<?php $itemNumber = 0; foreach ($criterios as $grupo => $items): ?><h3 class="h6 mt-4 fw-bold"><?= htmlspecialchars($grupo, ENT_QUOTES, 'UTF-8') ?></h3><div class="table-responsive"><table class="table table-bordered table-sm align-middle"><thead class="table-light"><tr><th>Ãtem</th><th>Criterio de verificaciÃ³n</th><th style="min-width:190px">CalificaciÃ³n</th><th style="min-width:220px">Observaciones</th></tr></thead><tbody>
+<?php foreach ($items as $item): $itemNumber++; $key = 'evaluacion_' . $itemNumber; $esBinario = preg_match('/plagas|contaminaci[oÃ³]n cruzada/i', $item) === 1; $opcionesItem = $esBinario ? ['' => 'Seleccione', 'A' => 'A (Cumple)', 'I' => 'I (No cumple)'] : $opciones; $valorItem = (string) ($data[$key] ?? ''); if ($esBinario && $valorItem !== '') $valorItem = $valorItem === 'C' ? 'A' : 'I'; ?><tr><td><?= $itemNumber ?></td><td class="criterion"><?= htmlspecialchars($item, ENT_QUOTES, 'UTF-8') ?></td><td><select class="form-select form-select-sm" name="<?= $key ?>"><?php foreach ($opcionesItem as $value => $label): ?><option value="<?= $value ?>"<?= $valorItem === $value ? ' selected' : '' ?>><?= htmlspecialchars($label, ENT_QUOTES, 'UTF-8') ?></option><?php endforeach; ?></select></td><td><textarea class="form-control form-control-sm" name="observacion_<?= $itemNumber ?>" rows="2"><?= $v('observacion_' . $itemNumber) ?></textarea></td></tr><?php endforeach; ?>
+</tbody></table></div><?php endforeach; ?>
+<h2 class="section-title">Concepto, exigencias y cierre</h2><div class="row g-3">
+<div class="col-md-4"><label class="form-label">Concepto de la visita</label><select class="form-select" name="concepto_visita"><option value="">Seleccione</option><?php foreach (['Favorable','Condicionado','Desfavorable'] as $opcion): ?><option<?= ($data['concepto_visita'] ?? '') === $opcion ? ' selected' : '' ?>><?= $opcion ?></option><?php endforeach; ?></select></div>
+<div class="col-md-4"><label class="form-label">Plazo concedido</label><input class="form-control" name="plazo_concedido" value="<?= $v('plazo_concedido') ?>"></div><div class="col-md-4"><label class="form-label">Exigencias (numerales)</label><input class="form-control" name="exigencias_numerales" value="<?= $v('exigencias_numerales') ?>"></div>
+<div class="col-12"><label class="form-label">Medidas sanitarias aplicadas</label><div class="d-flex flex-wrap gap-3"><?php foreach (['Decomiso','CongelaciÃ³n','Clausura temporal','SuspensiÃ³n de actividades'] as $medida): ?><label class="form-check"><input class="form-check-input" type="checkbox" name="medidas_sanitarias[]" value="<?= $medida ?>"<?= in_array($medida, $medidasSeleccionadas, true) ? ' checked' : '' ?>> <?= $medida ?></label><?php endforeach; ?></div></div>
+<div class="col-12"><label class="form-label">Observaciones del establecimiento</label><textarea class="form-control" name="observaciones_establecimiento" rows="3"><?= $v('observaciones_establecimiento') ?></textarea></div>
+<div class="col-12"><h3 class="h6 fw-bold mt-3">Plan de mejoramiento</h3><div class="table-responsive"><table class="table table-bordered align-middle"><thead class="table-light"><tr><th>Requerimiento</th><th>AcciÃ³n</th><th>Responsable</th><th>Fecha inicial</th><th>Fecha final</th></tr></thead><tbody><?php for ($i = 0; $i < 3; $i++): ?><tr><?php foreach (['requerimiento','accion','responsable','fecha_inicio','fecha_fin'] as $campo): ?><td><input class="form-control form-control-sm" name="plan[<?= $i ?>][<?= $campo ?>]" value="<?= $v("plan[$i][$campo]") ?>"></td><?php endforeach; ?></tr><?php endfor; ?></tbody></table></div></div>
+<div class="col-md-6"><label class="form-label">Funcionario que realiza la visita</label><input class="form-control" name="funcionario_visita" value="<?= $v('funcionario_visita') ?>"></div><div class="col-md-6"><label class="form-label">CÃ©dula del funcionario</label><input class="form-control" name="funcionario_cedula" value="<?= $v('funcionario_cedula') ?>"></div>
+<div class="col-md-6"><label class="form-label">Nombre de quien atiende</label><input class="form-control" name="persona_atiende" value="<?= $v('persona_atiende') ?>"></div><div class="col-md-6"><label class="form-label">CÃ©dula de quien atiende</label><input class="form-control" name="persona_atiende_cedula" value="<?= $v('persona_atiende_cedula') ?>"></div>
+</div><div class="d-flex justify-content-end gap-3 mt-4 pt-3 border-top"><button type="button" class="btn btn-secondary px-4 py-2 fw-bold shadow-sm btn-guardar-solo" data-formato="044"><i class="fa-solid fa-floppy-disk me-2"></i>Guardar (24 horas)</button><button type="button" class="btn btn-danger px-5 py-2 fw-bold shadow-sm fs-5 btn-guardar-exportar" data-formato="044"><i class="fa-solid fa-file-pdf me-2"></i>Exportar a PDF</button></div></form></main>
+<script src="../assets/obs-sanidad/OBSSanidad.auth.js?v=<?= filemtime(__DIR__ . '/../assets/obs-sanidad/OBSSanidad.auth.js') ?>"></script><script src="../assets/obs-sanidad/OBSSanidad.core.js"></script><script src="../assets/obs-sanidad/OBSSanidad.forms.js?v=<?= filemtime(__DIR__ . '/../assets/obs-sanidad/OBSSanidad.forms.js') ?>"></script><script src="../assets/obs-sanidad/OBSSanidad.exports.js"></script><script src="../assets/obs-sanidad/OBSSanidad.utils.js"></script><script src="../assets/obs-sanidad/OBSSanidad.camera.js"></script><script src="../app-offline.js?v=<?= filemtime(__DIR__ . '/../app-offline.js') ?>"></script></body></html>
+
+
+================================================
+ARCHIVO: plantillas\plantilla_acta_020_pdf.php
+<?php
+require_once __DIR__ . '/../config.php';
+
+$postData = $_POST;
+$id = $_GET['id'] ?? ($postData['id'] ?? '');
+if (empty($postData) && $id !== '') {
+    $pdo = getDBConnection();
+    $stmt = $pdo->prepare('SELECT datos_json FROM actas_inspeccion WHERE id = :id');
+    $stmt->execute([':id' => $id]);
+    $row = $stmt->fetch(PDO::FETCH_ASSOC);
+    if ($row && !empty($row['datos_json'])) {
+        $datos = json_decode($row['datos_json'], true);
+        if (is_array($datos)) {
+            $postData = $datos;
+        }
+    }
+}
+
+$v = static function (string $key, string $default = '') use ($postData): string {
+    $value = $postData[$key] ?? $default;
+    return is_scalar($value) ? (string) $value : '';
+};
+$e = static function ($value): string {
+    return htmlspecialchars(is_scalar($value) ? (string) $value : '', ENT_QUOTES, 'UTF-8');
+};
+$date = static function (string $value): string {
+    $parsed = DateTime::createFromFormat('Y-m-d', $value);
+    return $parsed && $parsed->format('Y-m-d') === $value ? $parsed->format('d/m/Y') : $value;
+};
+
+$mesesEspanol = [
+    1 => 'enero', 2 => 'febrero', 3 => 'marzo', 4 => 'abril',
+    5 => 'mayo', 6 => 'junio', 7 => 'julio', 8 => 'agosto',
+    9 => 'septiembre', 10 => 'octubre', 11 => 'noviembre', 12 => 'diciembre'
+];
+$notifDia = $v('fecha_notificacion_dia', date('d'));
+$notifMes = $v('fecha_notificacion_mes', $mesesEspanol[(int) date('n')]);
+$notifAno = $v('fecha_notificacion_ano', date('Y'));
+$notifCiudad = $v('fecha_notificacion_ciudad', 'El Carmen de Viboral');
+$textoRequerimientoFijo = 'Se debe ajustar el establecimiento a la normatividad sanitaria vigente corrigiendo los hallazgos registrados en la presente acta.';
+
+$motivos = $postData['motivo_visita'] ?? $postData['motivo_visita[]'] ?? [];
+$motivos = is_array($motivos) ? array_map('strval', $motivos) : [(string) $motivos];
+$calificaciones = ['A', 'AR', 'I', 'C'];
+$conceptosFinales = [
+    'Favorable' => 'Favorable (90-100%)',
+    'Favorable con requerimientos' => 'Favorable con requerimientos (60-89.9%)',
+    'Desfavorable' => 'Desfavorable (<59.9%)',
+];
+
+$valoresAspecto = [
+    '1_1' => ['A' => 12, 'AR' => 6,   'I' => 0],
+    '2_1' => ['A' => 12, 'AR' => 6,   'I' => 0],
+    '3_1' => ['A' => 13, 'AR' => 6.5, 'I' => 0],
+    '3_2' => ['A' => 4,  'AR' => 2,   'I' => 0],
+    '3_3' => ['A' => 13, 'AR' => 6.5, 'I' => 0],
+    '3_4' => ['A' => 6,  'AR' => 3,   'I' => 0],
+    '4_1' => ['A' => 15, 'AR' => 7.5, 'I' => 0],
+    '5_1' => ['A' => 20, 'AR' => null,'I' => 0],
+    '5_2' => ['A' => 5,  'AR' => 2.5, 'I' => 0],
+];
+
+$ponderacionesBloque = [1 => 12, 2 => 12, 3 => 36, 4 => 15, 5 => 25];
+$bloques = [
+    1 => [
+        'titulo' => 'Condiciones Sanitarias del VehÃ­culo / DiseÃ±o de la unidad de transporte',
+        'referencia' => 'Art. 98 Decreto 561/1984; Art. 365, 367-369, 373 Decreto 2278/1982; Art. 57-59 Decreto 616/2006; Art. 29 nÃºm. 5 y 9 Res. 2674/2013; Art. 4 Res. 2505/2004',
+        'items' => [['1_1', '1.1 DiseÃ±o sanitario del vehÃ­culo']],
+    ],
+    2 => [
+        'titulo' => 'Equipos y Utensilios',
+        'referencia' => 'Art. 98 Dec. 561/1984; Art. 366, 368 Dec. 2278/1982; Art. 4 Res. 2505/2004; Art. 29 nÃºm. 1 y 5, Art. 9 nÃºm. 1 y 2 Res. 2674/2013; Res. 683, 4142 y 4143 de 2012, 834 y 835 de 2013',
+        'items' => [['2_1', '2.1 Condiciones de los utensilios']],
+    ],
+    3 => [
+        'titulo' => 'Personal Manipulador de Alimentos',
+        'items' => [
+            ['3_1', '3.1 Estado de salud', 'Art. 11 nÃºm. 5, Art. 14 nÃºm. 12 Res. 2674/2013'],
+            ['3_2', '3.2 Reconocimiento MÃ©dico', 'Art. 11 nÃºm. 1, 2, 3, 4 Res. 2674/2013'],
+            ['3_3', '3.3 PrÃ¡cticas higiÃ©nicas', 'Art. 14 nÃºm. 1-14, Art. 36, Art. 35 nÃºm. 5 y 7 Res. 2674/2013'],
+            ['3_4', '3.4 EducaciÃ³n y CapacitaciÃ³n', 'Art. 12 y 13, Art. 36 Res. 2674/2013'],
+        ],
+    ],
+    4 => [
+        'titulo' => 'Saneamiento',
+        'items' => [['4_1', '4.1 Limpieza del vehÃ­culo', 'Art. 29 nÃºm. 4 y 5 Res. 2674/2013']],
+    ],
+    5 => [
+        'titulo' => 'VerificaciÃ³n sobre el Producto (Requisitos HigiÃ©nicos)',
+        'items' => [
+            ['5_1', '5.1 Condiciones de conservaciÃ³n del producto', 'Art. 368, 369, 373 Dec. 2278/1982; Art. 89, 97, 98, 99 Dec. 561/1984; Art. 29 nÃºm. 6-8, Art. 30 parÃ¡grafo 1 y 2 Res. 2674/2013'],
+            ['5_2', '5.2 Empaque, Rotulado y vida Ãºtil', 'Art. 73 Dec. 561/1984; Decreto 5109 de 2005; Art. 19 num. 2, Art. 29 num. 1 Res. 2674/2013'],
+        ],
+    ],
+];
+$firma = static function (string $key) use ($v): string {
+    $value = $v($key);
+    return preg_match('/^data:image\/(?:png|jpeg);base64,[A-Za-z0-9+\/=\r\n]+$/D', $value) ? $value : '';
+};
+$field = static function (string $key, string $label) use ($v, $e): void {
+    echo '<tr><th>' . $e($label) . '</th><td>' . nl2br($e($v($key))) . '</td></tr>';
+};
+$cell = static function (string $key, string $label) use ($v, $e): void {
+    echo '<td width="25%"><span class="field-label">' . $e($label) . ':</span> <span class="field-value">' . nl2br($e($v($key))) . '</span></td>';
+};
+?>
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>FT-GSA-020 - InspecciÃ³n sanitaria de vehÃ­culos transportadores</title>
+    <style>
+        body { font-family: 'Helvetica', 'Arial', sans-serif; font-size: 7px; color: #000; line-height: 1.1; margin: 0; padding: 5px; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 2px; }
+        th, td { border: 1.1px solid #000; padding: 3px; vertical-align: middle; }
+        .text-center { text-align: center; }
+        .text-right { text-align: right; }
+        .fw-bold { font-weight: bold; }
+        .bg-gray { background-color: #d9d9d9; font-weight: bold; text-align: center; font-size: 7.5px; padding: 3px; }
+        .bg-subgray { background-color: #efefef; font-weight: bold; font-size: 7px; padding: 2px 4px; }
+        .celda-negra { background-color: #000 !important; color: #000 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        .field-label { font-size: 6px; color: #333; font-weight: bold; text-transform: uppercase; }
+        .field-value { font-weight: bold; color: #000; font-size: 7.5px; }
+        .firma-img { max-width: 145px; max-height: 42px; object-fit: contain; }
+        .firma-linea { height: 36px; border-bottom: 1px solid #000; }
+        .acciones { text-align: center; margin: 15px; }
+        .cabecera td { text-align: center; }
+        .cabecera img { max-width: 55px; max-height: 45px; object-fit: contain; }
+        h1 { margin: 3px; color: #000; font-size: 8.5px; }
+        .datos th { width: 30%; background: #d9d9d9; font-size: 6px; }
+        .datos td { font-size: 7px; }
+        .referencia { font-size: 6px; font-style: italic; }
+        .nota { font-size: 6px; }
+        .firma-tabla { width: 100%; border-collapse: collapse; table-layout: fixed; }
+        .firma-tabla td { width: 50%; padding: 4px; vertical-align: top; }
+        @page { size: letter; margin: 8mm; }
+        @media print { .acciones { display: none; } }
+    </style>
+</head>
+<body>
+<main class="hoja">
+    <table class="cabecera">
+        <tr>
+            <td width="15%" class="text-center"><img src="../img/logo_izq.jpg" width="55" height="45" alt="Logo AlcaldÃ­a"></td>
+            <td>
+                REPÃšBLICA DE COLOMBIA Â· ANTIOQUIA<br>
+                MUNICIPIO DE EL CARMEN DE VIBORAL Â· SECRETARÃA DE SALUD
+                <h1>ACTA DE INSPECCIÃ“N SANITARIA DE VEHÃCULOS TRANSPORTADORES DE ALIMENTOS</h1>
+                <strong>FT-GSA-020</strong>
+            </td>
+            <td width="15%" class="text-center"><img src="../img/logo_der.jpg" width="45" height="40" alt="Logo SecretarÃ­a"></td>
+        </tr>
+    </table>
+
+    <table><tr><td colspan="4" class="bg-gray">I. DATOS GENERALES Y DE IDENTIFICACIÃ“N DEL VEHÃCULO</td></tr></table>
+    <table class="datos">
+        <tr><?php $cell('ciudad', 'Ciudad'); ?><td width="25%"><span class="field-label">Fecha de visita:</span> <span class="field-value"><?= $e($date($v('fecha_visita'))) ?></span></td><?php $cell('acta_numero', 'Acta nÃºmero'); ?><td width="25%"></td></tr>
+        <tr><?php $cell('nombre_propietario', 'Nombre del propietario'); ?><?php $cell('tipo_identificacion', 'Tipo de identificaciÃ³n'); ?><?php $cell('numero_documento', 'NÃºmero de documento'); ?><?php $cell('placa_vehiculo', 'Placa del vehÃ­culo'); ?></tr>
+        <tr><?php $cell('numero_inscripcion', 'NÃºmero de inscripciÃ³n'); ?><?php $cell('telefonos', 'TelÃ©fonos'); ?><?php $cell('correo_propietario', 'Correo del propietario'); ?><?php $cell('direccion_notificacion', 'DirecciÃ³n de notificaciÃ³n'); ?></tr>
+        <tr><?php $cell('departamento', 'Departamento'); ?><?php $cell('municipio', 'Municipio'); ?><?php $cell('clase_vehiculo', 'Clase de vehÃ­culo'); ?><?php $cell('clase_vehiculo_cual', 'CuÃ¡l'); ?></tr>
+        <tr><?php $cell('marca', 'Marca'); ?><?php $cell('modelo', 'Modelo'); ?><?php $cell('color', 'Color'); ?><?php $cell('tipo_alimento_transportado', 'Tipo de alimento transportado'); ?></tr>
+        <tr><?php $cell('sistema_refrigeracion', 'Sistema de refrigeraciÃ³n'); ?><?php $cell('horario_dia_funcionamiento', 'Horario / dÃ­a de funcionamiento'); ?><?php $cell('numero_trabajadores', 'NÃºmero de trabajadores'); ?><td width="25%"></td></tr>
+    </table>
+
+    <table><tr><td colspan="4" class="bg-gray">II. CONCEPTO SANITARIO DE LA ÃšLTIMA VISITA</td></tr></table>
+    <table class="datos">
+        <?php
+        $field('ultima_visita_concepto', 'Concepto');
+        $field('ultima_visita_concepto_cual', 'Especifique otro concepto');
+        echo '<tr><th>Fecha de la Ãºltima visita</th><td>' . $e($date($v('ultima_visita_fecha'))) . '</td></tr>';
+        echo '<tr><th>Porcentaje de cumplimiento de la Ãºltima visita</th><td>' . $e($v('porcentaje_cumplimiento_ultima')) . '%</td></tr>';
+        ?>
+    </table>
+
+    <table><tr><td colspan="4" class="bg-gray">III. MOTIVO DE LA VISITA</td></tr></table>
+    <table class="datos">
+        <?php
+        $opcionesMotivo = [
+            'ProgramaciÃ³n',
+            'Solicitud del interesado',
+            'Solicitud oficial',
+            'EvaluaciÃ³n',
+            'Evento de interÃ©s en salud pÃºblica',
+            'Asociada a Peticiones Quejas y Reclamos - PQR',
+            'Solicitud de prÃ¡ctica de pruebas',
+            'Procesos sancionatorios administrativos',
+        ];
+        foreach ($opcionesMotivo as $opcion):
+        ?>
+            <tr><td style="width: 8%; text-align: center"><?= in_array($opcion, $motivos, true) ? '[X]' : '[ ]' ?></td><td><?= $e($opcion) ?></td></tr>
+        <?php endforeach; ?>
+    </table>
+
+    <table><tr><td colspan="7" class="bg-gray">IV. EVALUACIÃ“N Y CALIFICACIÃ“N DE BLOQUES</td></tr></table>
+    <p class="nota">A = Aceptable; AR = Aceptable con Requerimiento; I = Inaceptable; C = CrÃ­tico.</p>
+    <?php foreach ($bloques as $numero => $bloque): 
+        $sumaA = 0; $sumaAR = 0; $sumaI = 0;
+    ?>
+        <table><tr><td colspan="7" class="bg-gray"><?= $numero ?>. <?= $e($bloque['titulo']) ?> (PonderaciÃ³n: <?= $ponderacionesBloque[$numero] ?>%)</td></tr></table>
+        <?php if (!empty($bloque['referencia'])): ?><p class="referencia"><?= $e($bloque['referencia']) ?></p><?php endif; ?>
+        <table class="datos evaluacion">
+            <thead>
+                <tr>
+                    <th style="width:4%">NÂ°</th>
+                    <th style="width:36%">Aspecto evaluado</th>
+                    <th style="width:6%">A</th>
+                    <th style="width:6%">AR</th>
+                    <th style="width:6%">I</th>
+                    <th style="width:6%">C</th>
+                    <th style="width:36%">Hallazgos</th>
+                </tr>
+            </thead>
+            <tbody>
+            <?php foreach ($bloque['items'] as $item):
+                [$codigo, $titulo] = $item;
+                $cal = $v('eval_' . $codigo);
+                $hallazgosKey = 'hallazgos_' . $codigo;
+                $referencia = $item[2] ?? '';
+                $critico = $v('critico_' . $codigo) === '1';
+                $vals = $valoresAspecto[$codigo];
+
+                if ($cal === 'A') $sumaA += $vals['A'];
+                if ($cal === 'AR' && $vals['AR'] !== null) $sumaAR += $vals['AR'];
+                if ($cal === 'I') $sumaI += $vals['I'];
+            ?>
+                <tr>
+                    <td class="text-center"><?= $e(str_replace('_', '.', $codigo)) ?></td>
+                    <td><?= $e($titulo) ?><?php if ($referencia !== ''): ?><br><span class="referencia"><?= $e($referencia) ?></span><?php endif; ?></td>
+                    
+                    <td class="text-center fw-bold">
+                        <?= $vals['A'] ?> <?= $cal === 'A' ? '[X]' : '' ?>
+                    </td>
+
+                    <?php if ($vals['AR'] === null): ?>
+                        <td class="celda-negra"></td>
+                    <?php else: ?>
+                        <td class="text-center fw-bold">
+                            <?= $vals['AR'] ?> <?= $cal === 'AR' ? '[X]' : '' ?>
+                        </td>
+                    <?php endif; ?>
+
+                    <td class="text-center fw-bold">
+                        <?= $vals['I'] ?> <?= $cal === 'I' ? '[X]' : '' ?>
+                    </td>
+
+                    <td class="text-center"><?= $critico ? '[X]' : '[ ]' ?></td>
+                    <td><?= nl2br($e($v($hallazgosKey))) ?></td>
+                </tr>
+            <?php endforeach; ?>
+            <tr class="bg-subgray">
+                <td colspan="2" class="text-right"><strong>SUMATORIA DE CALIFICACIONES DEL BLOQUE:</strong></td>
+                <td class="text-center"><strong><?= $e($v('suma_a_bloque_' . $numero, (string) $sumaA)) ?></strong></td>
+                <td class="text-center"><strong><?= $e($v('suma_ar_bloque_' . $numero, (string) $sumaAR)) ?></strong></td>
+                <td class="text-center"><strong><?= $e($v('suma_i_bloque_' . $numero, (string) $sumaI)) ?></strong></td>
+                <td colspan="2" class="text-center"><strong>Aporte al total: <?= number_format((float) ($postData['aporte_bloque_' . $numero] ?? ($sumaA + $sumaAR + $sumaI)), 1) ?>%</strong></td>
+            </tr>
+            </tbody>
+        </table>
+        <table>
+            <tr>
+                <td class="text-center"><strong>Favorables (A):</strong> <?= (int) ($postData['conteo_a_bloque_' . $numero] ?? 0) ?></td>
+                <td class="text-center"><strong>Requerimientos (AR):</strong> <?= (int) ($postData['conteo_ar_bloque_' . $numero] ?? 0) ?></td>
+                <td class="text-center"><strong>Desfavorables (I):</strong> <?= (int) ($postData['conteo_i_bloque_' . $numero] ?? 0) ?></td>
+                <td class="text-center"><strong>% Bloque (<?= $ponderacionesBloque[$numero] ?>%):</strong> <?= number_format((float) ($postData['porcentaje_bloque_' . $numero] ?? 0), 1) ?>%</td>
+                <td class="text-center"><strong>Aporte al total:</strong> <?= number_format((float) ($postData['aporte_bloque_' . $numero] ?? ($sumaA + $sumaAR + $sumaI)), 1) ?>%</td>
+            </tr>
+        </table>
+    <?php endforeach; ?>
+
+    <table><tr><td colspan="2" class="bg-gray">V. CONCEPTO SANITARIO FINAL Y NIVEL DE CUMPLIMIENTO</td></tr></table>
+    <table class="datos">
+        <?php
+        $conceptoFinal = $v('concepto_sanitario_final');
+        echo '<tr><th>Concepto sanitario final</th><td>' . $e($conceptosFinales[$conceptoFinal] ?? $conceptoFinal) . '</td></tr>';
+        echo '<tr><th>Porcentaje de cumplimiento total</th><td>' . number_format((float) ($postData['porcentaje_cumplimiento_total'] ?? 0), 1) . '%</td></tr>';
+        ?>
+    </table>
+
+    <table><tr><td colspan="2" class="bg-gray">III. RELACIÃ“N DE MUESTRAS Y IV. REQUERIMIENTOS SANITARIOS</td></tr></table>
+    <table class="datos">
+        <?php
+        $field('numero_total_muestras', 'NÃºmero total de muestras tomadas');
+        $field('numero_acta_toma_muestras', 'NÃºmero del acta de toma de muestras');
+        ?>
+        <tr>
+            <th>IV. Requerimientos sanitarios</th>
+            <td class="fw-bold"><?= $e($textoRequerimientoFijo) ?></td>
+        </tr>
+        <?php
+        $field('aplicacion_medida_seguridad', 'V. AplicaciÃ³n de medida sanitaria de seguridad');
+        $field('aplicacion_medida_seguridad_cual', 'CuÃ¡l');
+        ?>
+    </table>
+
+    <table><tr><td colspan="2" class="bg-gray">VI. OBSERVACIONES</td></tr></table>
+    <table class="datos">
+        <tr>
+            <td colspan="2" class="bg-subgray">Por parte de la autoridad sanitaria:</td>
+        </tr>
+        <tr>
+            <td colspan="2" style="min-height: 28px; height: 28px;"><?= nl2br($e($v('observaciones_autoridad', $v('observaciones')))) ?></td>
+        </tr>
+        <tr>
+            <td colspan="2" class="bg-subgray">Por parte del establecimiento:</td>
+        </tr>
+        <tr>
+            <td colspan="2" style="min-height: 28px; height: 28px;"><?= nl2br($e($v('observaciones_establecimiento'))) ?></td>
+        </tr>
+    </table>
+
+    <table class="datos">
+        <tr><td colspan="2" class="bg-gray">VII. NOTIFICACIÃ“N DEL ACTA Y FIRMAS</td></tr>
+        <tr>
+            <td colspan="2">Para constancia previa lectura y ratificaciÃ³n del contenido de la presente acta firman los funcionarios y personas que intervinieron en la visita, hoy <b><?= $e($notifDia) ?></b> del mes <b><?= $e($notifMes) ?></b> del aÃ±o <b><?= $e($notifAno) ?></b> en la Ciudad de <b><?= $e($notifCiudad) ?></b>.</td>
+        </tr>
+    </table>
+    <table class="firma-tabla">
+        <tr>
+            <td>
+                <div class="bg-gray">POR PARTE DE LOS FUNCIONARIOS QUE REALIZAN LA VISITA</div>
+                <?php if ($firma('firma_inspector') !== ''): ?><img class="firma-img" src="<?= $e($firma('firma_inspector')) ?>" alt="Firma del funcionario"><?php else: ?><div class="firma-linea"></div><?php endif; ?>
+                <div><strong>Nombre:</strong> <?= $e($v('inspector_nombre')) ?></div>
+                <div><strong>CÃ©dula:</strong> <?= $e($v('inspector_cedula')) ?></div>
+                <div><strong>Cargo:</strong> <?= $e($v('inspector_cargo')) ?></div>
+                <div><strong>InstituciÃ³n:</strong> <?= $e($v('inspector_institucion')) ?></div>
+            </td>
+            <td>
+                <div class="bg-gray">POR PARTE DEL ESTABLECIMIENTO</div>
+                <?php if ($firma('firma_propietario') !== ''): ?><img class="firma-img" src="<?= $e($firma('firma_propietario')) ?>" alt="Firma del propietario"><?php else: ?><div class="firma-linea"></div><?php endif; ?>
+                <div><strong>Nombre:</strong> <?= $e($v('propietario_nombre')) ?></div>
+                <div><strong>CÃ©dula:</strong> <?= $e($v('propietario_cedula')) ?></div>
+                <div><strong>Cargo:</strong> <?= $e($v('propietario_cargo')) ?></div>
+            </td>
+        </tr>
+    </table>
+</main>
+<div class="acciones"><button type="button" onclick="window.print()">Imprimir / Guardar PDF</button></div>
+<script>window.addEventListener('load', function () { window.print(); });</script>
+</body>
+</html>
+
+================================================
+ARCHIVO: plantillas\plantilla_acta_044_pdf.php
+<?php
+require_once __DIR__ . '/../config.php';
+$data = $_POST;
+$id = $_GET['id'] ?? ($data['id'] ?? '');
+if (!$data && $id !== '') {
+    $pdo = getDBConnection();
+    $stmt = $pdo->prepare('SELECT datos_json FROM actas_inspeccion WHERE id = :id');
+    $stmt->execute([':id' => $id]);
+    $row = $stmt->fetch(PDO::FETCH_ASSOC);
+    if ($row && $row['datos_json']) $data = json_decode($row['datos_json'], true) ?: [];
+}
+$e = static function ($value): string {
+    if (is_array($value)) $value = implode(', ', array_map(static fn($item) => is_scalar($item) ? (string) $item : '', $value));
+    return htmlspecialchars(is_scalar($value) ? (string) $value : '', ENT_QUOTES, 'UTF-8');
+};
+$formatDate = static function ($value): string {
+    $value = is_scalar($value) ? (string) $value : '';
+    $date = DateTime::createFromFormat('!Y-m-d', $value);
+    return $date && $date->format('Y-m-d') === $value ? $date->format('d/m/Y') : $value;
+};
+$signatureImage = static function (string $key) use ($data, $e): string {
+    $value = $data[$key] ?? '';
+    return is_string($value) && preg_match('/^data:image\/png;base64,[A-Za-z0-9+\/=]+$/', $value)
+        ? '<img src="' . $e($value) . '" alt="Firma" style="display:block;max-width:190px;max-height:55px;margin:4px auto">'
+        : '';
+};
+$fields = [
+    'municipio'=>'Municipio','fecha_visita'=>'DÃ­a, mes y aÃ±o','evento_hhs'=>'Evento HHS','visita_numero'=>'Visita N.Â°',
+    'duracion'=>'DuraciÃ³n','area_m2'=>'Ãrea (mÂ²)','habitaciones'=>'NÃºmero de habitaciones','adhesivo_numero'=>'Adhesivo N.Â°',
+    'tipo_sujeto'=>'Tipo de sujeto','razon_social'=>'Nombre o razÃ³n social','nit_mercantil'=>'NIT o nÃºmero mercantil',
+    'direccion'=>'DirecciÃ³n','telefono'=>'TelÃ©fono / celular','fax'=>'Fax','representante_legal'=>'Representante legal',
+    'propietario'=>'Propietario','administrador'=>'Administrador','total_empleados'=>'Total empleados',
+    'profesionales'=>'Profesionales','operarios'=>'Operarios','administrativos'=>'Administrativos',
+    'barrio_vereda_corregimiento'=>'Barrio / vereda / corregimiento','zona'=>'Zona','fecha_ultima_visita'=>'Fecha de Ãºltima visita',
+    'concepto_ultima_visita'=>'Concepto emitido','evento_numero'=>'Evento N.Â°','email'=>'E-mail',
+    'funcionario_nombre'=>'Funcionario','funcionario_cedula'=>'CÃ©dula del funcionario',
+    'funcionario_nombre_2'=>'Segundo funcionario','funcionario_cedula_2'=>'CÃ©dula del segundo funcionario',
+];
+$criteria = [
+    'Condiciones generales'=>['UbicaciÃ³n del establecimiento y alejamiento de botaderos.','DiseÃ±o a prueba de roedores e insectos.','SeparaciÃ³n fÃ­sica.','Ausencia de objetos en desuso.','Sifones con rejillas.','Redes elÃ©ctricas aisladas.','Paredes.','Pisos.','Techos.','Ausencia de animales domÃ©sticos.','IluminaciÃ³n adecuada.','VentilaciÃ³n.','Avisos requeridos.','ProhibiciÃ³n de elementos para fumar segÃºn Ley 1335 de 2009.'],
+    'Condiciones de saneamiento'=>['Agua potable y presiÃ³n.','Tanque de almacenamiento limpio.','Servicios sanitarios suficientes y dotados.','Productos quÃ­micos rotulados.','Limpieza y desinfecciÃ³n.','Lava escobas.','Almacenamiento de basuras.','Recipientes con bolsa y tapa.','Control integral de plagas.'],
+    'Zona de lavanderÃ­a y de ropas'=>['Ãreas de lavado con techos, paredes y pisos antideslizantes.','Secado y planchado sin riesgo de contaminaciÃ³n.','Almacenamiento de lencerÃ­a limpia.'],
+    'CaracterÃ­sticas del Ã¡rea fÃ­sica de habitaciones'=>['Techos.','Pisos.','Paredes.','Mobiliario en contacto con el cuerpo.','Colchones y almohadas limpios y sin manchas.','Forros de protecciÃ³n.','LencerÃ­a limpia.'],
+    'Manejo de emergencias'=>['DocumentaciÃ³n de procedimientos.','Extintores recargados.','BotiquÃ­n de primeros auxilios dotado.','Ruta de evacuaciÃ³n y salidas seÃ±alizadas segÃºn ResoluciÃ³n 1016 de 1989.'],
+];
+$options = ['C'=>'Cumple (2)','P'=>'Cumple parcialmente (1)','NC'=>'No cumple (0)','NA'=>'No aplica','NO'=>'No observado'];
+$flat = is_array($data['plan'] ?? null) ? $data['plan'] : [];
+foreach ($data as $key => $value) {
+    if (preg_match('/^plan\[(\d+)\]\[([a-z_]+)\]$/', (string) $key, $match)) $flat[(int) $match[1]][$match[2]] = $value;
+}
+ksort($flat);
+?>
+<!doctype html><html lang="es"><head><meta charset="utf-8"><title>FT-GSA-044 Â· Visita a hospedajes</title><style>body{font:10px Arial;margin:16px;color:#222}.sheet{max-width:950px;margin:auto}.head{display:grid;grid-template-columns:60px 1fr 60px;border:1px solid #222;text-align:center;align-items:center;padding:7px}.head img{max-width:52px;max-height:44px}h1{font-size:14px;color:#143b6e}h2{background:#143b6e;color:#fff;padding:6px;font-size:11px;margin-top:13px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #333;padding:4px;text-align:left;vertical-align:top}th{background:#e5e7eb}.field th{width:29%}.sign{display:flex;gap:24px;margin-top:36px}.sign div{flex:1;border-top:1px solid;text-align:center;padding-top:5px}.print{text-align:center;margin:14px}@page{size:letter;margin:9mm}@media print{.print{display:none}body{margin:0}}</style></head><body><main class="sheet"><header class="head"><img src="../img/logo_izq.jpg" alt="Logo"><div>SECRETARÃA DE SALUD Â· EL CARMEN DE VIBORAL<h1>ACTA DE VISITA A HOTELES, MOTELES, RESIDENCIAS Y HOSPEDAJES<br>FT-GSA-044</h1></div><img src="../img/logo_der.jpg" alt="Logo"></header>
+<h2>ENCABEZADO E INFORMACIÃ“N DEL ESTABLECIMIENTO</h2><table class="field"><?php foreach ($fields as $key=>$label): $value=$data[$key]??''; if (in_array($key,['fecha_visita','fecha_ultima_visita'],true)) $value=$formatDate($value); ?><tr><th><?= $e($label) ?></th><td><?= nl2br($e($value)) ?></td></tr><?php endforeach; ?></table>
+<h2>ÃTEMS A EVALUAR</h2><table><thead><tr><th>Grupo</th><th>Ãtem</th><th>CalificaciÃ³n</th><th>Observaciones</th></tr></thead><tbody><?php $n=0; foreach ($criteria as $group=>$items): foreach ($items as $item): $n++; $value=(string)($data["evaluacion_$n"]??''); ?><tr><td><?= $e($group) ?></td><td><?= $n ?>. <?= $e($item) ?></td><td><?= $e($options[$value]??$value) ?></td><td><?= nl2br($e($data["observacion_$n"]??'')) ?></td></tr><?php endforeach; endforeach; ?></tbody></table>
+<h2>CONCEPTO, MEDIDAS Y PLAN DE MEJORAMIENTO</h2><table class="field"><?php foreach (['concepto_visita'=>'Concepto de la visita','plazo_concedido'=>'Plazo concedido','exigencias_numerales'=>'Exigencias (numerales)','medidas_sanitarias'=>'Medidas sanitarias aplicadas','observaciones_establecimiento'=>'Observaciones del establecimiento'] as $key=>$label): $value=$data[$key]??($key==='medidas_sanitarias'?($data['medidas_sanitarias[]']??''):''); ?><tr><th><?= $e($label) ?></th><td><?= nl2br($e($value)) ?></td></tr><?php endforeach; ?></table>
+<table><thead><tr><th>Requerimiento</th><th>AcciÃ³n</th><th>Responsable</th><th>Fecha inicial</th><th>Fecha final</th></tr></thead><tbody><?php foreach ($flat as $row): ?><tr><?php foreach (['requerimiento','accion','responsable','fecha_inicio','fecha_fin'] as $key): ?><td><?= nl2br($e($row[$key]??'')) ?></td><?php endforeach; ?></tr><?php endforeach; ?></tbody></table>
+<div class="sign"><div><?= $signatureImage('firma_inspector') ?><?= $e($data['funcionario_visita']??'') ?><br>Funcionario Â· C.C. <?= $e($data['funcionario_cedula']??'') ?></div><div><?= $signatureImage('firma_propietario') ?><?= $e($data['persona_atiende']??'') ?><br>Quien atiende Â· C.C. <?= $e($data['persona_atiende_cedula']??'') ?></div></div></main><div class="print"><button onclick="window.print()">Imprimir / Guardar PDF</button></div></body></html>
+
+

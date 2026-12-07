@@ -1,5 +1,5 @@
 <?php
-require_once 'config.php';
+require_once __DIR__ . '/../config.php';
 $pdo = getDBConnection();
 
 $mes_actual_prefix = date('Y-m');
@@ -27,7 +27,7 @@ function resolverRutasFormatoPanel(array $row): array {
     $mapa = [
         '092' => ["formatos/form-ft-gsa-092.php?id={$id}", "plantillas/plantilla_acta_092_pdf.php?id={$id}", "Evidencia publicitaria", "bg-info text-dark"],
         '082' => ["formatos/form-ft-gsa-082.php?id={$id}", "plantillas/plantilla_acta_082_pdf.php?id={$id}", "FT-GSA-082", "bg-primary"],
-        '029' => ["formatos/form-ft-gsa-029.php?id={$id}", "plantillas/plantilla_acta_029_pdf.php?id={$id}", "FT-GSA-029", "bg-warning text-dark"],
+        '029' => ["formatos/form-ft-gsa-029.php?id={$id}", "plantillas/plantilla_acta_rotulado_pdf.php?id={$id}", "FT-GSA-029", "bg-warning text-dark"],
         '091' => ["formatos/form-ft-gsa-091.php?id={$id}", "plantillas/plantilla_acta_091_pdf.php?id={$id}", "FT-GSA-091", "bg-info text-dark"],
         '088' => ["formatos/form-ft-gsa-088.php?id={$id}", "plantillas/plantilla_acta_088_pdf.php?id={$id}", "FT-GSA-088", "bg-warning text-dark"],
         '067' => ["formatos/form-ft-gsa-067.php?id={$id}", "plantillas/plantilla_acta_067_pdf.php?id={$id}", "FT-GSA-067", "bg-success"],

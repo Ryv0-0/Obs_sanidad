@@ -5,7 +5,7 @@
  * FORMATO: FT-GSA-025 - ANEXO DE DESNATURALIZACIÓN O DESTRUCCIÓN DE PRODUCTOS
  */
 
-require_once '../config.php';
+require_once __DIR__ . '/../config.php';
 $pdo = getDBConnection();
 
 $postData = [];

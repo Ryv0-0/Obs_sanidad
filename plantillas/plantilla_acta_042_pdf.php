@@ -7,4 +7,4 @@ $printConfig = [
         ['responsable_nombre', 'responsable_cedula', 'responsable_cargo', 'Responsable del establecimiento', 'firma_responsable'],
     ],
 ];
-require __DIR__ . '/../includes/plantilla_inspeccion_pdf.php';
+require __DIR__ . '/../formatos/plantilla_inspeccion_pdf.php';

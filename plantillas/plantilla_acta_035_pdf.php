@@ -4,7 +4,7 @@
 // FILE: plantilla_acta_035_pdf.php
 // FORMATO: FT-GSA-035 - ACTA DE INSPECCIÓN SANITARIA EXPENDIO DE CARNES
 // ==========================================
-require_once '../config.php';
+require_once __DIR__ . '/../config.php';
 $pdo = getDBConnection();
 
 $postData = [];

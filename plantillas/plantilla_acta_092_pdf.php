@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/../config.php';
-require_once __DIR__ . '/../includes/firmas_pdf.php';
+require_once __DIR__ . '/../formatos/firmas_pdf.php';
 $data = $_POST;
 $id = $_GET['id'] ?? ($data['id'] ?? '');
 if (!$data && $id !== '') {

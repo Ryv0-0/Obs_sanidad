@@ -5,7 +5,7 @@
  * FORMATO: FT-GSA-027 - ACTA DE LEVANTAMIENTO DE MEDIDA SANITARIA DE SEGURIDAD
  */
 
-require_once '../config.php';
+require_once __DIR__ . '/../config.php';
 $pdo = getDBConnection();
 
 $postData = [];

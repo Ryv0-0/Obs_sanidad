@@ -7,4 +7,4 @@ $printConfig = [
         2 => ['titulo' => 'Saneamiento', 'peso' => 70, 'items' => [['2_1','Control de plagas'],['2_2','Agua potable'],['2_3','Manejo de residuos sólidos y líquidos'],['2_4','Limpieza y desinfección'],['2_5','Soportes documentales de saneamiento']]],
     ],
 ];
-require __DIR__ . '/../includes/plantilla_inspeccion_pdf.php';
+require __DIR__ . '/../formatos/plantilla_inspeccion_pdf.php';

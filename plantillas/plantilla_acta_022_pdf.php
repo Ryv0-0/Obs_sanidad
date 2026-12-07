@@ -5,7 +5,7 @@
  * FORMATO: FT-GSA-022 - ACTA DE APLICACIÓN DE MEDIDA SANITARIA DE SEGURIDAD
  */
 
-require_once '../config.php';
+require_once __DIR__ . '/../config.php';
 $pdo = getDBConnection();
 
 $postData = [];

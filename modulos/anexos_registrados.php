@@ -31,10 +31,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'elimi
             $pdo->beginTransaction();
             $stmtRegistro = $pdo->prepare(
                 'SELECT id FROM actas_inspeccion
-                 WHERE id = :id AND anexo_de_acta_id IS NOT NULL
+                 WHERE id = :id
+                   AND (
+                       anexo_de_acta_id IS NOT NULL
+                       OR grupo_anexo_clave LIKE :anexo_establecimiento
+                   )
                  FOR UPDATE'
             );
-            $stmtRegistro->execute(['id' => $idEliminar]);
+            $stmtRegistro->execute([
+                'id' => $idEliminar,
+                'anexo_establecimiento' => 'anexo-establecimiento:%',
+            ]);
             if (!$stmtRegistro->fetchColumn()) {
                 throw new RuntimeException('El formato anexado ya no existe o no pertenece a esta lista.');
             }
@@ -51,22 +58,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'elimi
 
             $stmtEliminar = $pdo->prepare(
                 'DELETE FROM actas_inspeccion
-                 WHERE id = :id AND anexo_de_acta_id IS NOT NULL'
+                 WHERE id = :id
+                   AND (
+                       anexo_de_acta_id IS NOT NULL
+                       OR grupo_anexo_clave LIKE :anexo_establecimiento
+                   )'
             );
-            $stmtEliminar->execute(['id' => $idEliminar]);
+            $stmtEliminar->execute([
+                'id' => $idEliminar,
+                'anexo_establecimiento' => 'anexo-establecimiento:%',
+            ]);
             $pdo->commit();
             $_SESSION['anexos_notice'] = 'Formato anexado eliminado permanentemente.';
-        } catch (RuntimeException $exception) {
-            if ($pdo->inTransaction()) {
-                $pdo->rollBack();
-            }
-            $_SESSION['anexos_notice'] = $exception->getMessage();
         } catch (PDOException $exception) {
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
             }
             error_log('OBS SANIDAD anexos registrados: ' . $exception->getMessage());
             $_SESSION['anexos_notice'] = 'No se pudo completar la eliminación. Verifica que database/ajustes_panel.sql esté aplicado.';
+        } catch (RuntimeException $exception) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            $_SESSION['anexos_notice'] = $exception->getMessage();
         }
 
         $query = http_build_query([
@@ -79,8 +93,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'elimi
     }
 }
 
-$where = ['a.anexo_de_acta_id IS NOT NULL'];
-$params = [];
+$where = [
+    '(a.anexo_de_acta_id IS NOT NULL
+      OR a.grupo_anexo_clave LIKE :anexo_establecimiento)',
+];
+$params = ['anexo_establecimiento' => 'anexo-establecimiento:%'];
 if ($buscar !== '') {
     $where[] = '(a.acta_numero LIKE :numero
         OR a.establecimiento LIKE :establecimiento
@@ -88,7 +105,7 @@ if ($buscar !== '') {
         OR a.tipo_formato LIKE :formato
         OR padre.acta_numero LIKE :acta_base)';
     $term = '%' . $buscar . '%';
-    $params = [
+    $params += [
         'numero' => $term,
         'establecimiento' => $term,
         'inspector' => $term,
@@ -116,7 +133,8 @@ try {
     $offset = ($pagina - 1) * $porPagina;
 
     $stmtAnexos = $pdo->prepare(
-        "SELECT a.id, a.anexo_de_acta_id, a.acta_numero, a.establecimiento,
+        "SELECT a.id, a.anexo_de_acta_id, a.establecimiento_id, a.grupo_anexo_clave,
+                a.acta_numero, a.establecimiento,
                 a.inspector, a.tipo_formato, a.fecha_inspeccion, a.estado,
                 padre.acta_numero AS acta_base
          FROM actas_inspeccion a
@@ -232,8 +250,12 @@ function anexosCodigoFormato(string $formato): string
                             $codigo = anexosCodigoFormato((string)$anexo['tipo_formato']);
                             $editUrl = '../formatos/form-ft-gsa-' . $codigo . '.php?' . http_build_query([
                                 'id' => (int)$anexo['id'],
+                                'establecimiento_id' => (int)($anexo['establecimiento_id'] ?? 0),
                                 'establecimiento' => (string)$anexo['establecimiento'],
                             ]);
+                            $vinculo = (int)($anexo['anexo_de_acta_id'] ?? 0) > 0
+                                ? (string)($anexo['acta_base'] ?? 'No disponible')
+                                : 'Establecimiento: ' . (string)$anexo['establecimiento'];
                         ?>
                             <tr>
                                 <td><input type="checkbox" form="exportar-seleccionados" name="ids[]" value="<?= (int)$anexo['id'] ?>" class="anexo-seleccion"></td>
@@ -241,7 +263,7 @@ function anexosCodigoFormato(string $formato): string
                                 <td>FT-GSA-<?= e($codigo) ?></td>
                                 <td><?= e((string)$anexo['establecimiento']) ?></td>
                                 <td><?= e((string)$anexo['inspector']) ?></td>
-                                <td><?= e((string)($anexo['acta_base'] ?? 'No disponible')) ?></td>
+                                <td><?= e($vinculo) ?></td>
                                 <td><?= !empty($anexo['fecha_inspeccion']) ? e(date('d/m/Y', strtotime((string)$anexo['fecha_inspeccion']))) : '—' ?></td>
                                 <td><div class="anexos-actions">
                                     <a class="btn-outline btn-sm" href="<?= e($editUrl) ?>">Editar</a>

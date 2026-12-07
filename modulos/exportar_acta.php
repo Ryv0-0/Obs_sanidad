@@ -32,9 +32,12 @@ if (!preg_match('/(\d{3})/', (string)$acta['tipo_formato'], $coincidencia)) {
 }
 
 $codigo = $coincidencia[1];
-$archivo = $codigo === '024'
-    ? 'plantilla_acta_destruccion_024_pdf.php'
-    : 'plantilla_acta_' . $codigo . '_pdf.php';
+$plantillasPorCodigo = [
+    '024' => 'plantilla_acta_destruccion_024_pdf.php',
+    '029' => 'plantilla_acta_rotulado_pdf.php',
+];
+$archivo = $plantillasPorCodigo[$codigo]
+    ?? 'plantilla_acta_' . $codigo . '_pdf.php';
 $ruta = __DIR__ . '/../plantillas/' . $archivo;
 if (!is_file($ruta)) {
     http_response_code(404);
@@ -66,6 +69,10 @@ if ($contenidoAdicional !== '') {
             $html .= $contenidoAdicional;
         }
     }
+}
+
+if (($_GET['lote'] ?? '') === '1') {
+    $html = preg_replace('/window\s*\.\s*print\s*\(\s*\)\s*;?/i', '', $html) ?? $html;
 }
 
 echo $html;

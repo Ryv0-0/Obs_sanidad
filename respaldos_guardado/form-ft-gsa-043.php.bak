@@ -6,7 +6,7 @@
  * Código: C: FT-GSA-043 V:1 F: Marzo 2026
  */
 require_once __DIR__ . '/../config.php';
-$idEdicion043 = $_GET['id'] ?? '';
+$idEdicion043 = $_GET['id'] ? '';
 $datosEdicion043 = [];
 if ($idEdicion043 !== '') {
     $pdoEdicion043 = getDBConnection();

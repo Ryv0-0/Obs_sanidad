@@ -54,6 +54,7 @@ if ($anexoContexto) {
         'acta_id' => (int)$anexoContexto['id'],
         'establecimiento_id' => (int)($anexoContexto['establecimiento_id'] ?? $establecimientoContextoId),
         'establecimiento' => (string)$anexoContexto['nombre'],
+        'tipo' => $anexoDeId > 0 ? 'formato' : 'establecimiento',
         'creado_en' => time(),
     ];
 } else {

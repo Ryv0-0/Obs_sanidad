@@ -5,7 +5,7 @@
  * FORMATO: FT-GSA-088 - FORMULARIO DE INSCRIPCIÓN SANITARIA PARA SUJETOS O ESTABLECIMIENTOS CON ACTIVIDADES DE ALMACENAMIENTO, EXPENDIO, PREPARACIÓN Y CONSUMO DE ALIMENTOS Y BEBIDAS
  */
 require_once __DIR__ . '/../config.php';
-$idEdicion088 = $_GET['id'] ?? '';
+$idEdicion088 = $_GET['id'] ? '';
 $datosEdicion088 = [];
 if ($idEdicion088 !== '') {
     $pdoEdicion088 = getDBConnection();

@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../includes/auth.php';
 require_login();
 require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/../includes/csrf.php';
 
 $pageTitle = 'Historial de actas';
 
@@ -9,8 +10,11 @@ $pdo = db();
 $buscar = trim((string)($_GET['buscar'] ?? ''));
 $estado = trim((string)($_GET['estado'] ?? ''));
 
-$where = [];
-$params = [];
+$where = [
+    'anexo_de_acta_id IS NULL',
+    '(grupo_anexo_clave IS NULL OR grupo_anexo_clave NOT LIKE :anexo_establecimiento)',
+];
+$params = [':anexo_establecimiento' => 'anexo-establecimiento:%'];
 
 if ($buscar !== '') {
     $where[] = '(acta_numero LIKE :a OR establecimiento LIKE :b OR inspector LIKE :c)';
@@ -49,6 +53,7 @@ function historialPdf(string $formato): ?string
 {
     $especiales = [
         '024' => 'plantilla_acta_destruccion_024_pdf.php',
+        '029' => 'plantilla_acta_rotulado_pdf.php',
     ];
 
     $archivo = $especiales[$formato]
@@ -60,13 +65,13 @@ function historialPdf(string $formato): ?string
 }
 ?>
 
-<section class="actas-modulo">
+<section class="actas-modulo historial-page">
 
     <div class="catalogo-top">
         <div>
             <span class="catalogo-eyebrow">GESTIÓN DOCUMENTAL</span>
             <h2>Historial de actas</h2>
-            <p>Consulta las actas sanitarias registradas en el sistema.</p>
+            <p>Consulta, filtra y exporta las actas sanitarias registradas en el sistema.</p>
         </div>
 
         <a class="catalogo-back" href="actas.php">
@@ -104,10 +109,28 @@ function historialPdf(string $formato): ?string
         </div>
     </form>
 
+    <form id="exportar-historial" method="post" action="exportar_historial.php" class="historial-export-toolbar">
+        <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
+        <div class="historial-export-copy">
+            <span class="historial-export-icon" aria-hidden="true">▤</span>
+            <div>
+                <strong>Exportación consolidada</strong>
+                <p>Selecciona las actas y genera un único documento con sus plantillas originales.</p>
+            </div>
+        </div>
+        <div class="historial-export-actions">
+            <span id="historial-seleccion-count" class="historial-seleccion-count">0 seleccionadas</span>
+            <button type="submit" id="historial-exportar-button" class="btn-primary btn-sm" disabled>
+                Exportar seleccionadas
+            </button>
+        </div>
+    </form>
+
     <div class="actas-tabla-contenedor">
         <table class="actas-tabla">
             <thead>
                 <tr>
+                    <th><input type="checkbox" id="historial-seleccionar-todos" aria-label="Seleccionar todas las actas de esta página"></th>
                     <th>Número</th>
                     <th>Establecimiento</th>
                     <th>Inspector</th>
@@ -120,7 +143,7 @@ function historialPdf(string $formato): ?string
             <tbody>
                 <?php if (!$actas): ?>
                     <tr>
-                        <td colspan="7" class="actas-vacio">
+                        <td colspan="8" class="actas-vacio">
                             No hay actas registradas con esos criterios.
                         </td>
                     </tr>
@@ -134,6 +157,7 @@ function historialPdf(string $formato): ?string
                             '&establecimiento=' . rawurlencode((string)$acta['establecimiento']);
                         ?>
                         <tr>
+                            <td><input type="checkbox" form="exportar-historial" name="ids[]" value="<?= (int)$acta['id'] ?>" class="historial-seleccion" aria-label="Seleccionar acta <?= e((string)$acta['acta_numero']) ?>"></td>
                             <td><strong><?= e((string)$acta['acta_numero']) ?></strong></td>
                             <td><?= e((string)$acta['establecimiento']) ?></td>
                             <td><?= e((string)$acta['inspector']) ?></td>
@@ -170,3 +194,35 @@ function historialPdf(string $formato): ?string
     </div>
 
 </section>
+<script>
+(() => {
+    const seleccion = Array.from(document.querySelectorAll('.historial-seleccion'));
+    const todos = document.getElementById('historial-seleccionar-todos');
+    const contador = document.getElementById('historial-seleccion-count');
+    const boton = document.getElementById('historial-exportar-button');
+    const formulario = document.getElementById('exportar-historial');
+
+    const actualizar = () => {
+        const total = seleccion.filter(casilla => casilla.checked).length;
+        contador.textContent = `${total} seleccionada${total === 1 ? '' : 's'}`;
+        boton.disabled = total === 0;
+        todos.checked = seleccion.length > 0 && total === seleccion.length;
+        todos.indeterminate = total > 0 && total < seleccion.length;
+    };
+
+    todos.addEventListener('change', () => {
+        seleccion.forEach(casilla => { casilla.checked = todos.checked; });
+        actualizar();
+    });
+    seleccion.forEach(casilla => casilla.addEventListener('change', actualizar));
+    formulario.addEventListener('submit', event => {
+        if (!seleccion.some(casilla => casilla.checked)) {
+            event.preventDefault();
+            return;
+        }
+        boton.disabled = true;
+        boton.textContent = 'Preparando documento…';
+    });
+    actualizar();
+})();
+</script>

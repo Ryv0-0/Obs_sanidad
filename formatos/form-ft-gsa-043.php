@@ -2,8 +2,8 @@
 /**
  * APP: Observatorio de Sanidad Municipal
  * FILE: form-ft-gsa-043.php
- * FORMATO: FT-GSA-043 - ACTA DE INSPECCIÃ“N SANITARIA CON ENFOQUE DE RIESGO PARA VEHÃCULOS TRANSPORTADORES DE CARNE Y/O PRODUCTOS CÃRNICOS COMESTIBLES
- * CÃ³digo: C: FT-GSA-043 V:1 F: Marzo 2026
+ * FORMATO: FT-GSA-043 - ACTA DE INSPECCIÓN SANITARIA CON ENFOQUE DE RIESGO PARA VEHÍCULOS TRANSPORTADORES DE CARNE Y/O PRODUCTOS CÁRNICOS COMESTIBLES
+ * Código: C: FT-GSA-043 V:1 F: Marzo 2026
  */
 require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/../includes/codificacion_formatos.php';
@@ -24,7 +24,7 @@ if ($idEdicion043 !== '') {
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>FT-GSA-043 Â· VehÃ­culos transportadores de carne</title>
+    <title>FT-GSA-043 · Vehículos transportadores de carne</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <link rel="stylesheet" href="../assets/obs-sanidad/OBSSanidad.css">
@@ -36,17 +36,17 @@ if ($idEdicion043 !== '') {
 </head>
 <body>
 <main class="container-fluid py-3">
-    <a href="../OBSSanidad.php?modulo=formatos" class="btn btn-outline-primary btn-sm fw-bold mb-2">â† Volver a formatos</a>
+    <a href="../OBSSanidad.php?modulo=formatos" class="btn btn-outline-primary btn-sm fw-bold mb-2">← Volver a formatos</a>
 <div class="card form-card-043 my-2 shadow-sm" id="modulo-formulario-acta-043">
     
     <!-- ENCABEZADO OFICIAL -->
     <div class="form-header-043 text-center mb-4">
         <span class="badge bg-light text-dark mb-2 px-3 py-1 text-uppercase font-monospace shadow-sm">Formato Oficial FT-GSA-043</span>
         <h3 class="fw-bold mb-1">
-            <i class="fa-solid fa-truck-meat me-2"></i>Acta de InspecciÃ³n Sanitaria con Enfoque de Riesgo para VehÃ­culos Transportadores de Carne y/o Productos CÃ¡rnicos Comestibles
+            <i class="fa-solid fa-truck-meat me-2"></i>Acta de Inspección Sanitaria con Enfoque de Riesgo para Vehículos Transportadores de Carne y/o Productos Cárnicos Comestibles
         </h3>
-        <p class="small mb-0">SecretarÃ­a de Salud y Desarrollo Social - AdministraciÃ³n Municipal de El Carmen de Viboral</p>
-        <p class="small fw-semibold mb-0">CÃ³digo: FT-GSA-043 V: 1 | F: Marzo 2026</p>
+        <p class="small mb-0">Secretaría de Salud y Desarrollo Social - Administración Municipal de El Carmen de Viboral</p>
+        <p class="small fw-semibold mb-0">Código: FT-GSA-043 V: 1 | F: Marzo 2026</p>
     </div>
 
     <div class="card-body p-4">
@@ -62,7 +62,7 @@ if ($idEdicion043 !== '') {
         <!-- DATOS GENERALES -->
         <div class="mb-4">
             <h5 class="text-secondary fw-bold mb-3 border-start border-4 border-primary ps-2">
-                InformaciÃ³n General de la Visita
+                Información General de la Visita
             </h5>
             <div class="row g-3">
                 <div class="col-md-3">
@@ -70,27 +70,27 @@ if ($idEdicion043 !== '') {
                     <input type="text" class="form-control shadow-sm" name="ciudad" value="El Carmen de Viboral" required>
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label fw-semibold text-dark">Fecha (DÃ­a / Mes / AÃ±o)</label>
+                    <label class="form-label fw-semibold text-dark">Fecha (Día / Mes / Año)</label>
                     <input type="date" class="form-control shadow-sm" name="fecha_acta" required>
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label fw-semibold text-dark">Acta NÂ°</label>
+                    <label class="form-label fw-semibold text-dark">Acta N°</label>
                     <input type="text" class="form-control shadow-sm" name="num_acta" placeholder="Ej: VEH-2026-001" required>
                 </div>
                 <div class="col-md-3">
                     <label class="form-label fw-semibold text-dark">Entidad Territorial de Salud</label>
-                    <input type="text" class="form-control shadow-sm" name="entidad_salud" value="DirecciÃ³n Local de Salud" required>
+                    <input type="text" class="form-control shadow-sm" name="entidad_salud" value="Dirección Local de Salud" required>
                 </div>
             </div>
         </div>
 
-        <!-- IDENTIFICACIÃ“N DEL VEHÃCULO -->
+        <!-- IDENTIFICACIÓN DEL VEHÍCULO -->
         <div class="mb-4">
             <h5 class="text-secondary fw-bold mb-3 border-start border-4 border-info ps-2">
-                1. IdentificaciÃ³n del VehÃ­culo
+                1. Identificación del Vehículo
             </h5>
             <div class="alert alert-secondary py-1 px-3 small mb-3">
-                <i class="fa-solid fa-asterisk text-danger me-1"></i> Campos obligatorios segÃºn formato oficial.
+                <i class="fa-solid fa-asterisk text-danger me-1"></i> Campos obligatorios según formato oficial.
             </div>
 
             <!-- PROPIETARIO Y CONDUCTOR -->
@@ -109,21 +109,21 @@ if ($idEdicion043 !== '') {
                         </select>
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label fw-semibold text-dark">* NÃºmero de Documento</label>
+                        <label class="form-label fw-semibold text-dark">* Número de Documento</label>
                         <input type="text" class="form-control shadow-sm" name="propietario_num_doc" required>
                     </div>
 
                     <div class="col-md-4">
-                        <label class="form-label fw-semibold text-dark">TelÃ©fono</label>
+                        <label class="form-label fw-semibold text-dark">Teléfono</label>
                         <input type="tel" class="form-control shadow-sm" name="propietario_telefono">
                     </div>
                     <div class="col-md-8">
-                        <label class="form-label fw-semibold text-dark">Correo ElectrÃ³nico</label>
+                        <label class="form-label fw-semibold text-dark">Correo Electrónico</label>
                         <input type="email" class="form-control shadow-sm" name="propietario_email">
                     </div>
 
                     <div class="col-md-6">
-                        <label class="form-label fw-semibold text-dark">* DirecciÃ³n Domicilio</label>
+                        <label class="form-label fw-semibold text-dark">* Dirección Domicilio</label>
                         <input type="text" class="form-control shadow-sm" name="propietario_direccion" required>
                     </div>
                     <div class="col-md-3">
@@ -150,13 +150,13 @@ if ($idEdicion043 !== '') {
                         </select>
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label fw-semibold text-dark">* NÃºmero de Documento</label>
+                        <label class="form-label fw-semibold text-dark">* Número de Documento</label>
                         <input type="text" class="form-control shadow-sm" name="conductor_num_doc" required>
                     </div>
                 </div>
             </div>
 
-            <!-- CARACTERÃSTICAS DEL VEHÃCULO -->
+            <!-- CARACTERÍSTICAS DEL VEHÍCULO -->
             <div class="p-3 bg-light rounded border">
                 <div class="row g-3">
                     <div class="col-md-4">
@@ -164,13 +164,13 @@ if ($idEdicion043 !== '') {
                         <input type="text" class="form-control shadow-sm text-uppercase" name="vehiculo_placa" placeholder="Ej: AAA123" required>
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label fw-semibold text-dark">* NÃºmero de InscripciÃ³n</label>
+                        <label class="form-label fw-semibold text-dark">* Número de Inscripción</label>
                         <input type="text" class="form-control shadow-sm" name="vehiculo_num_inscripcion" required>
                     </div>
                     <div class="col-md-4">
                         <label class="form-label fw-semibold text-dark">* Unidad de Transporte</label>
                         <select class="form-select shadow-sm" name="vehiculo_unidad_tipo" required>
-                            <option value="TIPO FURGON" selected>TIPO FURGÃ“N</option>
+                            <option value="TIPO FURGON" selected>TIPO FURGÓN</option>
                             <option value="TIPO REMOLQUE">TIPO REMOLQUE</option>
                             <option value="TIPO SEMIREMOLQUE">TIPO SEMIREMOLQUE</option>
                         </select>
@@ -181,7 +181,7 @@ if ($idEdicion043 !== '') {
                         <input type="text" class="form-control shadow-sm text-uppercase" name="vehiculo_placa_remolque">
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label fw-semibold text-dark">Cuenta con AutorizaciÃ³n Sanitaria de Transporte</label>
+                        <label class="form-label fw-semibold text-dark">Cuenta con Autorización Sanitaria de Transporte</label>
                         <select class="form-select shadow-sm" name="vehiculo_autorizacion_sanitaria">
                             <option value="SI">SI</option>
                             <option value="NO">NO</option>
@@ -189,14 +189,14 @@ if ($idEdicion043 !== '') {
                     </div>
 
                     <div class="col-md-6">
-                        <label class="form-label fw-semibold text-dark">* Caja, Contenedor o Cisterna, con Aislamiento TÃ©rmico (Isotermo)</label>
+                        <label class="form-label fw-semibold text-dark">* Caja, Contenedor o Cisterna, con Aislamiento Térmico (Isotermo)</label>
                         <select class="form-select shadow-sm" name="vehiculo_isotermo" required>
                             <option value="SI">SI</option>
                             <option value="NO">NO</option>
                         </select>
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label fw-semibold text-dark">* Cuenta con Unidad de FrÃ­o</label>
+                        <label class="form-label fw-semibold text-dark">* Cuenta con Unidad de Frío</label>
                         <select class="form-select shadow-sm" name="vehiculo_unidad_frio" required>
                             <option value="SI">SI</option>
                             <option value="NO">NO</option>
@@ -221,7 +221,7 @@ if ($idEdicion043 !== '') {
                             </div>
                             <div class="form-check">
                                 <input class="form-check-input" type="checkbox" name="producto_transporta[]" value="VISCERAS" id="prod_visceras">
-                                <label class="form-check-label" for="prod_visceras">Productos CÃ¡rnicos Comestibles (VÃ­sceras)</label>
+                                <label class="form-check-label" for="prod_visceras">Productos Cárnicos Comestibles (Vísceras)</label>
                             </div>
                         </div>
                     </div>
@@ -231,25 +231,25 @@ if ($idEdicion043 !== '') {
                         <input type="text" class="form-control shadow-sm" name="producto_otra_especie">
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label fw-semibold text-dark">* Horario y DÃ­as de OperaciÃ³n</label>
-                        <input type="text" class="form-control shadow-sm" name="horario_dias_operacion" placeholder="Ej: Lunes a SÃ¡bado 04:00 AM - 12:00 PM" required>
+                        <label class="form-label fw-semibold text-dark">* Horario y Días de Operación</label>
+                        <input type="text" class="form-control shadow-sm" name="horario_dias_operacion" placeholder="Ej: Lunes a Sábado 04:00 AM - 12:00 PM" required>
                     </div>
                     <div class="col-md-12">
-                        <label class="form-label fw-semibold text-dark">* NÃºmero de Trabajadores (Incluido Conductor y Ayudantes)</label>
+                        <label class="form-label fw-semibold text-dark">* Número de Trabajadores (Incluido Conductor y Ayudantes)</label>
                         <input type="number" class="form-control shadow-sm" name="numero_trabajadores" min="1" value="1" required>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- CONCEPTO SANITARIO DE LA ÃšLTIMA VISITA -->
+        <!-- CONCEPTO SANITARIO DE LA ÚLTIMA VISITA -->
         <div class="mb-4">
             <h5 class="text-secondary fw-bold mb-3 border-start border-4 border-warning ps-2">
-                Concepto Sanitario de la Ãšltima Visita
+                Concepto Sanitario de la Última Visita
             </h5>
             <div class="row g-3 p-3 bg-light rounded border">
                 <div class="col-md-4">
-                    <label class="form-label fw-semibold text-dark">Fecha de la Ãšltima InspecciÃ³n</label>
+                    <label class="form-label fw-semibold text-dark">Fecha de la Última Inspección</label>
                     <input type="date" class="form-control shadow-sm" name="ultima_visita_fecha">
                 </div>
                 <div class="col-md-4">
@@ -262,7 +262,7 @@ if ($idEdicion043 !== '') {
                     </select>
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label fw-semibold text-dark">% de Cumplimiento Ãšltima InspecciÃ³n</label>
+                    <label class="form-label fw-semibold text-dark">% de Cumplimiento Última Inspección</label>
                     <div class="input-group shadow-sm">
                         <input type="number" class="form-control" name="ultima_visita_porcentaje" min="0" max="100" step="0.1">
                         <span class="input-group-text">%</span>
@@ -280,7 +280,7 @@ if ($idEdicion043 !== '') {
                 <div class="col-md-6 col-lg-4">
                     <div class="form-check">
                         <input class="form-check-input" type="radio" name="motivo_visita" value="PROGRAMACION" id="mot1" checked>
-                        <label class="form-check-label" for="mot1">PROGRAMACIÃ“N</label>
+                        <label class="form-check-label" for="mot1">PROGRAMACIÓN</label>
                     </div>
                 </div>
                 <div class="col-md-6 col-lg-4">
@@ -304,7 +304,7 @@ if ($idEdicion043 !== '') {
                 <div class="col-md-6 col-lg-4">
                     <div class="form-check">
                         <input class="form-check-input" type="radio" name="motivo_visita" value="EVENTO DE INTERES EN SALUD PUBLICA" id="mot5">
-                        <label class="form-check-label" for="mot5">EVENTO DE INTERÃ‰S EN SALUD PÃšBLICA</label>
+                        <label class="form-check-label" for="mot5">EVENTO DE INTERÉS EN SALUD PÚBLICA</label>
                     </div>
                 </div>
                 <div class="col-md-6 col-lg-4">
@@ -323,13 +323,13 @@ if ($idEdicion043 !== '') {
         </div>
 
         <div class="alert alert-warning py-2 px-3 small my-3 fw-bold">
-            <i class="fa-solid fa-circle-exclamation me-1"></i> IMPORTANTE: El vehÃ­culo debe estar cargado al momento de realizar la inspecciÃ³n.
+            <i class="fa-solid fa-circle-exclamation me-1"></i> IMPORTANTE: El vehículo debe estar cargado al momento de realizar la inspección.
         </div>
 
-        <!-- BLOQUE DE EVALUACIÃ“N SANITARIA -->
+        <!-- BLOQUE DE EVALUACIÓN SANITARIA -->
         <div class="mb-4">
             <h5 class="text-secondary fw-bold mb-3 border-start border-4 border-danger ps-2">
-                EvaluaciÃ³n Sanitaria del VehÃ­culo
+                Evaluación Sanitaria del Vehículo
             </h5>
             
             <div class="table-responsive shadow-sm rounded">
@@ -338,8 +338,8 @@ if ($idEdicion043 !== '') {
                         <tr>
                             <th style="width: 5%;">ITEM</th>
                             <th style="width: 40%;">REQUISITOS A EVALUAR Y NORMATIVIDAD</th>
-                            <th style="width: 25%;">CALIFICACIÃ“N</th>
-                            <th style="width: 5%;">CRÃTICO</th>
+                            <th style="width: 25%;">CALIFICACIÓN</th>
+                            <th style="width: 5%;">CRÍTICO</th>
                             <th style="width: 25%;">HALLAZGOS Y OBSERVACIONES</th>
                         </tr>
                     </thead>
@@ -347,12 +347,12 @@ if ($idEdicion043 !== '') {
                         
                         <!-- BLOQUE 1 -->
                         <tr class="table-secondary fw-bold">
-                            <td colspan="5">1. CONDICIONES SANITARIAS DEL VEHÃCULO (11% del total)</td>
+                            <td colspan="5">1. CONDICIONES SANITARIAS DEL VEHÍCULO (11% del total)</td>
                         </tr>
                         <tr>
                             <td class="text-center fw-bold">1.1</td>
                             <td>
-                                <strong>DiseÃ±o sanitario del vehÃ­culo.</strong><br>
+                                <strong>Diseño sanitario del vehículo.</strong><br>
                                 <span class="text-muted extra-small">Res. 3009/2010, Art. 68 N. 1.1, 1.2, 1.5; Res. 2505/2004 Art. 4; Res. 240/2013 Art. 131; Res. 242/2013 Art. 56.</span>
                             </td>
                             <td>
@@ -442,7 +442,7 @@ if ($idEdicion043 !== '') {
                         <tr>
                             <td class="text-center fw-bold">3.2</td>
                             <td>
-                                <strong>Reconocimiento MÃ©dico.</strong><br>
+                                <strong>Reconocimiento Médico.</strong><br>
                                 <span class="text-muted extra-small">Res. 3009/2010 Art. 15; Res. 240/2013 Art. 14; Res. 242/2013 Art. 13.</span>
                             </td>
                             <td>
@@ -458,7 +458,7 @@ if ($idEdicion043 !== '') {
                         <tr>
                             <td class="text-center fw-bold">3.3</td>
                             <td>
-                                <strong>PrÃ¡cticas higiÃ©nicas.</strong><br>
+                                <strong>Prácticas higiénicas.</strong><br>
                                 <span class="text-muted extra-small">Res. 3009/2010 Art. 15 N.3; Res. 240/2013 Art. 14; Res. 242/2013.</span>
                             </td>
                             <td>
@@ -474,7 +474,7 @@ if ($idEdicion043 !== '') {
                         <tr>
                             <td class="text-center fw-bold">3.4</td>
                             <td>
-                                <strong>EducaciÃ³n y CapacitaciÃ³n.</strong><br>
+                                <strong>Educación y Capacitación.</strong><br>
                                 <span class="text-muted extra-small">Res. 3009/2010 Art. 15 N.2; Res. 240/2013 Art. 14; Res. 242/2013.</span>
                             </td>
                             <td>
@@ -509,7 +509,7 @@ if ($idEdicion043 !== '') {
                         <tr>
                             <td class="text-center fw-bold">4.1</td>
                             <td>
-                                <strong>Limpieza del vehÃ­culo.</strong><br>
+                                <strong>Limpieza del vehículo.</strong><br>
                                 <span class="text-muted extra-small">Res. 3009/2010 Art. 68 N.4.2; Res. 240/2013 Art. 131; Res. 242/2013.</span>
                             </td>
                             <td>
@@ -539,7 +539,7 @@ if ($idEdicion043 !== '') {
 
                         <!-- BLOQUE 5 -->
                         <tr class="table-secondary fw-bold">
-                            <td colspan="5">5. REQUISITOS HIGIÃ‰NICOS (35% del total)</td>
+                            <td colspan="5">5. REQUISITOS HIGIÉNICOS (35% del total)</td>
                         </tr>
                         <tr>
                             <td class="text-center fw-bold">5.1</td>
@@ -576,7 +576,7 @@ if ($idEdicion043 !== '') {
                         <tr>
                             <td class="text-center fw-bold">5.3</td>
                             <td>
-                                <strong>Cadena de FrÃ­o.</strong><br>
+                                <strong>Cadena de Frío.</strong><br>
                                 <span class="text-muted extra-small">Dec. 1500/2007; Res. 3009/2010 Art. 66; Res. 240/2013; Res. 242/2013.</span>
                             </td>
                             <td>
@@ -591,7 +591,7 @@ if ($idEdicion043 !== '') {
                         <tr>
                             <td colspan="5">
                                 <div class="row g-2 align-items-end">
-                                    <div class="col-12"><strong>Temperatura registrada del producto (Â°C)</strong></div>
+                                    <div class="col-12"><strong>Temperatura registrada del producto (°C)</strong></div>
                                     <div class="col-md-4"><label class="form-label small">Bovinos / bufalinos</label><input class="form-control form-control-sm" type="number" step="0.1" name="temperatura_bovinos"></div>
                                     <div class="col-md-4"><label class="form-label small">Porcinos</label><input class="form-control form-control-sm" type="number" step="0.1" name="temperatura_porcinos"></div>
                                     <div class="col-md-4"><label class="form-label small">Aves</label><input class="form-control form-control-sm" type="number" step="0.1" name="temperatura_aves"></div>
@@ -602,7 +602,7 @@ if ($idEdicion043 !== '') {
                         <tr>
                             <td colspan="5" class="p-0 border-0">
                                 <div class="border border-primary rounded p-2 my-2 bg-light d-flex justify-content-between align-items-center shadow-sm">
-                                    <span class="fw-bold text-dark me-2">Resultado Bloque 5 (Requisitos HigiÃ©nicos):</span>
+                                    <span class="fw-bold text-dark me-2">Resultado Bloque 5 (Requisitos Higiénicos):</span>
                                     <div class="d-flex gap-3 align-items-center">
                                         <span class="fw-bold text-success">A: <span id="cant-a-5">3</span></span>
                                         <span class="fw-bold text-warning">AR: <span id="cant-ar-5">0</span></span>
@@ -634,7 +634,7 @@ if ($idEdicion043 !== '') {
                     <label class="form-label fw-bold text-dark">CONCEPTO SANITARIO A EMITIR</label>
                     <input type="text" class="form-control form-control-lg fw-bold text-center shadow-sm" name="concepto_sanitario_emitido" id="concepto_sanitario_emitido" value="FAVORABLE" readonly>
                     <p class="text-muted small mt-2 mb-0">
-                        * <strong>FAVORABLE:</strong> 80% - 100% | <strong>DESFAVORABLE:</strong> &lt; 80% o un requisito crÃ­tico calificado como inaceptable (I).
+                        * <strong>FAVORABLE:</strong> 80% - 100% | <strong>DESFAVORABLE:</strong> &lt; 80% o un requisito crítico calificado como inaceptable (I).
                     </p>
                 </div>
             </div>
@@ -645,13 +645,13 @@ if ($idEdicion043 !== '') {
             <div class="row g-3">
                 <div class="col-md-6">
                     <div class="p-3 border rounded bg-light h-100">
-                        <h6 class="fw-bold text-primary mb-3">III. Muestras Tomadas en el VehÃ­culo</h6>
+                        <h6 class="fw-bold text-primary mb-3">III. Muestras Tomadas en el Vehículo</h6>
                         <div class="mb-2">
-                            <label class="form-label small fw-bold">NÃºmero Total de Muestras Tomadas:</label>
+                            <label class="form-label small fw-bold">Número Total de Muestras Tomadas:</label>
                             <input type="number" class="form-control form-control-sm shadow-sm" name="muestras_num_total" value="0">
                         </div>
                         <div>
-                            <label class="form-label small fw-bold">NÃºmero del Acta de Toma de Muestras:</label>
+                            <label class="form-label small fw-bold">Número del Acta de Toma de Muestras:</label>
                             <input type="text" class="form-control form-control-sm shadow-sm" name="muestras_num_acta">
                         </div>
                     </div>
@@ -659,18 +659,18 @@ if ($idEdicion043 !== '') {
 
                 <div class="col-md-6">
                     <div class="p-3 border rounded bg-light h-100">
-                        <h6 class="fw-bold text-primary mb-3">V. AplicaciÃ³n de Medida Sanitaria de Seguridad</h6>
+                        <h6 class="fw-bold text-primary mb-3">V. Aplicación de Medida Sanitaria de Seguridad</h6>
                         <div class="row g-2">
                             <div class="col-4">
-                                <label class="form-label small fw-bold">Â¿Aplica Medida?</label>
+                                <label class="form-label small fw-bold">¿Aplica Medida?</label>
                                 <select class="form-select form-select-sm shadow-sm" name="medida_sanitaria_aplica">
                                     <option value="NO" selected>NO</option>
                                     <option value="SI">SI</option>
                                 </select>
                             </div>
                             <div class="col-8">
-                                <label class="form-label small fw-bold">Â¿CuÃ¡l Medida?</label>
-                                <input type="text" class="form-control form-control-sm shadow-sm" name="medida_sanitaria_cual" placeholder="DescripciÃ³n de la medida...">
+                                <label class="form-label small fw-bold">¿Cuál Medida?</label>
+                                <input type="text" class="form-control form-control-sm shadow-sm" name="medida_sanitaria_cual" placeholder="Descripción de la medida...">
                             </div>
                         </div>
                     </div>
@@ -689,20 +689,20 @@ if ($idEdicion043 !== '') {
                     <textarea class="form-control shadow-sm" name="obs_autoridad_sanitaria" rows="2"></textarea>
                 </div>
                 <div class="col-12">
-                    <label class="form-label fw-semibold text-dark">Por parte del Responsable del VehÃ­culo:</label>
+                    <label class="form-label fw-semibold text-dark">Por parte del Responsable del Vehículo:</label>
                     <textarea class="form-control shadow-sm" name="obs_responsable_vehiculo" rows="2"></textarea>
                 </div>
             </div>
         </div>
 
-        <!-- VII. FIRMAS Y NOTIFICACIÃ“N -->
+        <!-- VII. FIRMAS Y NOTIFICACIÓN -->
         <div class="mb-4">
             <h5 class="text-secondary fw-bold mb-3 border-start border-4 border-dark ps-2">
-                VII. NotificaciÃ³n y Firmas
+                VII. Notificación y Firmas
             </h5>
             
             <p class="small text-muted mb-3">
-                De la presente acta se deja copia en poder del interesado o responsable. NOTA: El acta debe ser notificada dentro de un plazo no mayor de cinco (5) dÃ­as contados a partir de la realizaciÃ³n de la visita.
+                De la presente acta se deja copia en poder del interesado o responsable. NOTA: El acta debe ser notificada dentro de un plazo no mayor de cinco (5) días contados a partir de la realización de la visita.
             </p>
 
             <div class="row g-3">
@@ -711,9 +711,9 @@ if ($idEdicion043 !== '') {
                     <div class="p-2 border rounded bg-light text-center">
                         <span class="badge bg-primary mb-2">FUNCIONARIO SALUD 1</span>
                         <input type="text" class="form-control form-control-sm mb-1 shadow-sm" name="f1_nombre" placeholder="Nombre completo" required>
-                        <input type="text" class="form-control form-control-sm mb-1 shadow-sm" name="f1_cedula" placeholder="CÃ©dula" required>
-                        <input type="text" class="form-control form-control-sm mb-1 shadow-sm" name="f1_cargo" value="TÃ©cnico Sanitario">
-                        <input type="text" class="form-control form-control-sm mb-2 shadow-sm" name="f1_institucion" value="AlcaldÃ­a El Carmen de Viboral">
+                        <input type="text" class="form-control form-control-sm mb-1 shadow-sm" name="f1_cedula" placeholder="Cédula" required>
+                        <input type="text" class="form-control form-control-sm mb-1 shadow-sm" name="f1_cargo" value="Técnico Sanitario">
+                        <input type="text" class="form-control form-control-sm mb-2 shadow-sm" name="f1_institucion" value="Alcaldía El Carmen de Viboral">
                         
                         <label class="fw-bold small text-primary d-block mb-1">Firma:</label>
                         <canvas id="canvas-f1-043" data-nombre-firma="f1_043" class="bg-white border rounded w-100" style="height: 90px; cursor: crosshair; background-color: #ffffff !important; color-scheme: light !important;"></canvas>
@@ -726,9 +726,9 @@ if ($idEdicion043 !== '') {
                     <div class="p-2 border rounded bg-light text-center">
                         <span class="badge bg-secondary mb-2">FUNCIONARIO SALUD 2</span>
                         <input type="text" class="form-control form-control-sm mb-1 shadow-sm" name="f2_nombre" placeholder="Nombre completo">
-                        <input type="text" class="form-control form-control-sm mb-1 shadow-sm" name="f2_cedula" placeholder="CÃ©dula">
+                        <input type="text" class="form-control form-control-sm mb-1 shadow-sm" name="f2_cedula" placeholder="Cédula">
                         <input type="text" class="form-control form-control-sm mb-1 shadow-sm" name="f2_cargo" placeholder="Cargo">
-                        <input type="text" class="form-control form-control-sm mb-2 shadow-sm" name="f2_institucion" value="AlcaldÃ­a El Carmen de Viboral">
+                        <input type="text" class="form-control form-control-sm mb-2 shadow-sm" name="f2_institucion" value="Alcaldía El Carmen de Viboral">
                         
                         <label class="fw-bold small text-primary d-block mb-1">Firma:</label>
                         <canvas id="canvas-f2-043" data-nombre-firma="f2_043" class="bg-white border rounded w-100" style="height: 90px; cursor: crosshair; background-color: #ffffff !important; color-scheme: light !important;"></canvas>
@@ -736,12 +736,12 @@ if ($idEdicion043 !== '') {
                     </div>
                 </div>
 
-                <!-- RESPONSABLE VEHÃCULO 1 -->
+                <!-- RESPONSABLE VEHÍCULO 1 -->
                 <div class="col-md-6 col-lg-3">
                     <div class="p-2 border rounded bg-light text-center">
-                        <span class="badge bg-success mb-2">RESPONSABLE VEHÃCULO</span>
+                        <span class="badge bg-success mb-2">RESPONSABLE VEHÍCULO</span>
                         <input type="text" class="form-control form-control-sm mb-1 shadow-sm" name="r1_nombre" placeholder="Nombre completo" required>
-                        <input type="text" class="form-control form-control-sm mb-1 shadow-sm" name="r1_cedula" placeholder="CÃ©dula" required>
+                        <input type="text" class="form-control form-control-sm mb-1 shadow-sm" name="r1_cedula" placeholder="Cédula" required>
                         <input type="text" class="form-control form-control-sm mb-2 shadow-sm" name="r1_cargo" placeholder="Ej: Conductor / Propietario">
                         
                         <label class="fw-bold small text-primary d-block mb-1">Firma:</label>
@@ -750,12 +750,12 @@ if ($idEdicion043 !== '') {
                     </div>
                 </div>
 
-                <!-- RESPONSABLE VEHÃCULO 2 -->
+                <!-- RESPONSABLE VEHÍCULO 2 -->
                 <div class="col-md-6 col-lg-3">
                     <div class="p-2 border rounded bg-light text-center">
-                        <span class="badge bg-dark mb-2">ACOMPAÃ‘ANTE / OTRO</span>
+                        <span class="badge bg-dark mb-2">ACOMPAÑANTE / OTRO</span>
                         <input type="text" class="form-control form-control-sm mb-1 shadow-sm" name="r2_nombre" placeholder="Nombre completo">
-                        <input type="text" class="form-control form-control-sm mb-1 shadow-sm" name="r2_cedula" placeholder="CÃ©dula">
+                        <input type="text" class="form-control form-control-sm mb-1 shadow-sm" name="r2_cedula" placeholder="Cédula">
                         <input type="text" class="form-control form-control-sm mb-2 shadow-sm" name="r2_cargo" placeholder="Cargo">
                         
                         <label class="fw-bold small text-primary d-block mb-1">Firma:</label>
@@ -766,11 +766,11 @@ if ($idEdicion043 !== '') {
             </div>
         </div>
 
-        <!-- MÃ“DULO FOTO Y GPS -->
+        <!-- MÓDULO FOTO Y GPS -->
         <div class="col-12 my-3">
             <div class="card border-primary shadow-sm">
                 <div class="card-header bg-primary text-white fw-bold d-flex align-items-center">
-                    <i class="fas fa-camera me-2"></i> Evidencia FotogrÃ¡fica de la InspecciÃ³n
+                    <i class="fas fa-camera me-2"></i> Evidencia Fotográfica de la Inspección
                 </div>
                 <div class="card-body">
                     <div class="form-group mb-2">
@@ -801,7 +801,7 @@ if ($idEdicion043 !== '') {
         <!-- Campo oculto necesario para exportar.php -->
         <input type="hidden" name="foto_evidencia_b64" id="foto_evidencia_b64">
 
-        <!-- BOTONES DE ACCIÃ“N UNIFICADOS DE CORTE -->
+        <!-- BOTONES DE ACCIÓN UNIFICADOS DE CORTE -->
         <div class="col-12 text-end pt-3 border-top d-flex justify-content-end gap-3">
             <button type="button" class="btn btn-secondary px-4 py-2 fw-bold shadow-sm btn-guardar-solo" data-formato="043">
                 <i class="fa-solid fa-floppy-disk me-2"></i>Guardar (24 horas)
@@ -814,14 +814,14 @@ if ($idEdicion043 !== '') {
     </div>
 </div>
 
-<!-- LÃ“GICA DE CÃLCULO DE PORCENTAJE EN JS -->
+<!-- LÓGICA DE CÁLCULO DE PORCENTAJE EN JS -->
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const form = document.getElementById('form-acta-gsa-043');
     const syncMetadata = () => {
         const placa = form.querySelector('[name="vehiculo_placa"]')?.value.trim() || '';
         const propietario = form.querySelector('[name="propietario_nombre"]')?.value.trim() || '';
-        document.getElementById('nombre_establecimiento_043').value = `VehÃ­culo ${placa}${propietario ? ` Â· ${propietario}` : ''}`.trim();
+        document.getElementById('nombre_establecimiento_043').value = `Vehículo ${placa}${propietario ? ` · ${propietario}` : ''}`.trim();
         document.getElementById('establecimiento_043').value = document.getElementById('nombre_establecimiento_043').value;
         document.getElementById('fecha_visita_043').value = form.querySelector('[name="fecha_acta"]')?.value || '';
         document.getElementById('acta_numero_043').value = form.querySelector('[name="num_acta"]')?.value || '';
@@ -842,7 +842,7 @@ document.addEventListener('DOMContentLoaded', function () {
         let sumaPuntosGlobal = 0;
         let hayCriticoInaceptable = false;
 
-        // Estructura para acumular estadÃ­sticas por bloque (del 1 al 5)
+        // Estructura para acumular estadísticas por bloque (del 1 al 5)
         const bloques = {
             1: { a: 0, ar: 0, i: 0, obtenido: 0, maximo: 0 },
             2: { a: 0, ar: 0, i: 0, obtenido: 0, maximo: 0 },
@@ -884,7 +884,7 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         });
 
-        // Actualizar estadÃ­sticas individuales por bloque en el DOM
+        // Actualizar estadísticas individuales por bloque en el DOM
         for (let i = 1; i <= 5; i++) {
             const cantA = document.getElementById(`cant-a-${i}`);
             const cantAR = document.getElementById(`cant-ar-${i}`);
@@ -902,14 +902,14 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         }
 
-        // Solo un aspecto marcado como crÃ­tico y calificado I fuerza concepto desfavorable.
+        // Solo un aspecto marcado como crítico y calificado I fuerza concepto desfavorable.
         criticoChecks.forEach(check => {
             const sufijo = check.name.replace('critico_', '');
             const evaluacion = document.querySelector(`[name="eval_${sufijo}"]`);
             if (check.checked && evaluacion && evaluacion.value === 'I') hayCriticoInaceptable = true;
         });
 
-        // CÃ¡lculo global de la visita
+        // Cálculo global de la visita
         const porcentaje = Math.round(sumaPuntosGlobal);
         displayPorcentaje.textContent = porcentaje + '%';
         inputPorcentaje.value = porcentaje;
@@ -931,15 +931,15 @@ document.addEventListener('DOMContentLoaded', function () {
     criticoChecks.forEach(check => check.addEventListener('change', calcularConcepto043));
     if (medidaSelect) medidaSelect.addEventListener('change', calcularConcepto043);
     
-    // Inicializar cÃ¡lculo al cargar la pÃ¡gina
+    // Inicializar cálculo al cargar la página
     calcularConcepto043();
 });
 
 document.addEventListener('DOMContentLoaded', () => {
     
-    // DelegaciÃ³n de eventos para el botÃ³n de vincular coordenadas
+    // Delegación de eventos para el botón de vincular coordenadas
     document.addEventListener('click', function (e) {
-        // Detectar si se hizo clic en el botÃ³n o dentro de su icono/texto
+        // Detectar si se hizo clic en el botón o dentro de su icono/texto
         const btnGPS = e.target.closest('.btn-vincular-gps, [id^="btn-capturar-ubicacion"]');
         
         if (btnGPS) {
@@ -951,24 +951,24 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 /**
- * FunciÃ³n genÃ©rica para obtener las coordenadas GPS del navegador
- * @param {HTMLElement} btnElemento - El botÃ³n que activÃ³ la acciÃ³n
+ * Función genérica para obtener las coordenadas GPS del navegador
+ * @param {HTMLElement} btnElemento - El botón que activó la acción
  */
 function capturarCoordenadasGPS(btnElemento) {
     // 1. Obtener el contenedor principal o tarjeta del formulario actual
     const contenedorCard = btnElemento.closest('.clay-card, .card-body, form') || document;
     
-    // 2. Buscar el label de estado mÃ¡s cercano (por clase o id comodÃ­n)
+    // 2. Buscar el label de estado más cercano (por clase o id comodín)
     let statusLabel = contenedorCard.querySelector('.gps-status-label, [id^="gps-status"]');
     
     // 3. Buscar campos ocultos para lat/lng si existen
     let inputLat = contenedorCard.querySelector('.input-gps-lat, input[name="latitud"]');
     let inputLng = contenedorCard.querySelector('.input-gps-lng, input[name="longitud"]');
 
-    // Verificar si la geolocalizaciÃ³n estÃ¡ disponible en el navegador
+    // Verificar si la geolocalización está disponible en el navegador
     if (!navigator.geolocation) {
         if (statusLabel) {
-            statusLabel.textContent = "Error: GeolocalizaciÃ³n no soportada por el navegador.";
+            statusLabel.textContent = "Error: Geolocalización no soportada por el navegador.";
             statusLabel.className = "ms-2 small text-danger";
         }
         return;
@@ -977,21 +977,21 @@ function capturarCoordenadasGPS(btnElemento) {
     // Actualizar UI - Estado cargando
     btnElemento.disabled = true;
     const textoOriginal = btnElemento.innerHTML;
-    btnElemento.innerHTML = `<i class="fa-solid fa-spinner fa-spin me-1"></i>Obteniendo ubicaciÃ³n...`;
+    btnElemento.innerHTML = `<i class="fa-solid fa-spinner fa-spin me-1"></i>Obteniendo ubicación...`;
     
     if (statusLabel) {
-        statusLabel.textContent = "Buscando seÃ±al GPS...";
+        statusLabel.textContent = "Buscando señal GPS...";
         statusLabel.className = "ms-2 small text-warning";
     }
 
-    // Opciones de GeolocalizaciÃ³n (alta precisiÃ³n)
+    // Opciones de Geolocalización (alta precisión)
     const opcionesGPS = {
-        enableHighAccuracy: true, // Solicita la mÃ¡xima precisiÃ³n (GPS del mÃ³vil)
-        timeout: 10000,          // Tiempo lÃ­mite de 10 segundos
-        maximumAge: 0            // No usar posiciones guardadas en cachÃ©
+        enableHighAccuracy: true, // Solicita la máxima precisión (GPS del móvil)
+        timeout: 10000,          // Tiempo límite de 10 segundos
+        maximumAge: 0            // No usar posiciones guardadas en caché
     };
 
-    // Solicitar ubicaciÃ³n
+    // Solicitar ubicación
     navigator.geolocation.getCurrentPosition(
         (posicion) => {
             const lat = posicion.coords.latitude.toFixed(6);
@@ -1001,13 +1001,13 @@ function capturarCoordenadasGPS(btnElemento) {
             if (inputLat) inputLat.value = lat;
             if (inputLng) inputLng.value = lng;
 
-            // Guardar atributivamente en el botÃ³n
+            // Guardar atributivamente en el botón
             btnElemento.setAttribute('data-lat', lat);
             btnElemento.setAttribute('data-lng', lng);
 
-            // Restaurar botÃ³n y mostrar Ã©xito
+            // Restaurar botón y mostrar éxito
             btnElemento.disabled = false;
-            btnElemento.innerHTML = `<i class="fa-solid fa-location-dot me-1"></i>UbicaciÃ³n Vinculada`;
+            btnElemento.innerHTML = `<i class="fa-solid fa-location-dot me-1"></i>Ubicación Vinculada`;
             btnElemento.classList.remove('btn-outline-primary');
             btnElemento.classList.add('btn-success');
 
@@ -1020,13 +1020,13 @@ function capturarCoordenadasGPS(btnElemento) {
             btnElemento.disabled = false;
             btnElemento.innerHTML = textoOriginal;
 
-            let mensajeError = "Error al obtener ubicaciÃ³n.";
+            let mensajeError = "Error al obtener ubicación.";
             switch (error.code) {
                 case error.PERMISSION_DENIED:
                     mensajeError = "Permiso de GPS denegado por el usuario.";
                     break;
                 case error.POSITION_UNAVAILABLE:
-                    mensajeError = "UbicaciÃ³n no disponible.";
+                    mensajeError = "Ubicación no disponible.";
                     break;
                 case error.TIMEOUT:
                     mensajeError = "Tiempo de espera agotado al buscar GPS.";

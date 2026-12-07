@@ -81,7 +81,7 @@ $anio_actual = date('Y');
             <div class="card form-card-custom">
                 <div class="form-header-custom d-flex justify-content-between align-items-center flex-wrap gap-2">
                     <div>
-                        <h4 class="m-0 fw-bold"><i class="fa-solid fa-file-shield me-2"></i>FT-GSA-021: Acta de Inspección Sanitaria con Enfoque de Riesgo[cite: 12]</h4>
+                        <h4 class="m-0 fw-bold"><i class="fa-solid fa-file-shield me-2"></i>FT-GSA-021: Acta de Inspección Sanitaria con Enfoque de Riesgo</h4>
                         <p class="m-0 small text-light opacity-75">Establecimientos de Preparación de Alimentos</p>
                     </div>
                     <span class="badge bg-light text-dark px-3 py-2 fw-bold" style="color: #143B6E !important;">Alcaldía de El Carmen de Viboral</span>
@@ -297,26 +297,26 @@ $anio_actual = date('Y');
 
                         <!-- EVALUACIÓN DE BLOQUES Y HALLAZGOS -->
                         <h5 class="section-title"><i class="fa-solid fa-list-check me-2"></i>EVALUACIÓN SANITARIA Y HALLAZGOS</h5>
-                        <p class="text-muted small">Leyenda de Calificación: <strong>A (2)</strong> = Aceptable, <strong>AR (1)</strong> = Aceptable con Requerimiento, <strong>I (0)</strong> = Inaceptable / Crítico[cite: 12, 19].</p>
+                        <p class="text-muted small">Leyenda de Calificación: <strong>A (2)</strong> = Aceptable, <strong>AR (1)</strong> = Aceptable con Requerimiento, <strong>I (0)</strong> = Inaceptable / Crítico.</p>
 
                         <!-- BLOQUE 1 -->
-                        <div class="block-title">I. CONDICIONES SANITARIAS DE INSTALACIONES Y PROCESO - 1. EDIFICACION E INSTALACIONES (10%)[cite: 12, 19]</div>
+                        <div class="block-title">I. CONDICIONES SANITARIAS DE INSTALACIONES Y PROCESO - 1. EDIFICACION E INSTALACIONES (10%)</div>
                         <div class="table-responsive">
                             <table class="table table-custom align-middle">
                                <thead>
                                    <tr>
-                                       <th style="width: 35%;">EDIFICACION E INSTALACIONES[cite: 19]</th>
-                                       <th style="width: 6%;">A<br><small>(2)</small>[cite: 19]</th>
-                                       <th style="width: 6%;">AR<br><small>(1)</small>[cite: 19]</th>
-                                       <th style="width: 6%;">I<br><small>(0)</small>[cite: 19]</th>
-                                       <th style="width: 47%;">HALLAZGOS[cite: 19]</th>
+                                       <th style="width: 35%;">EDIFICACION E INSTALACIONES</th>
+                                       <th style="width: 6%;">A<br><small>(2)</small></th>
+                                       <th style="width: 6%;">AR<br><small>(1)</small></th>
+                                       <th style="width: 6%;">I<br><small>(0)</small></th>
+                                       <th style="width: 47%;">HALLAZGOS</th>
                                    </tr>
                                </thead>
                                <tbody>
                                    <tr data-block="1">
                                        <td>
                                            <strong>1.1 Localización y diseño.</strong>
-                                           <span class="legal-text">(Resolución 2674/2013, Artículo 6, Numerales 1.1, 1.2, 1.3, 2.1, 2.3 y 2.6.; Artículo 32, Numerales 1, 2, 3, 4, 6 y 7. Artículo 33, Numeral 8)[cite: 19]</span>
+                                           <span class="legal-text">(Resolución 2674/2013, Artículo 6, Numerales 1.1, 1.2, 1.3, 2.1, 2.3 y 2.6.; Artículo 32, Numerales 1, 2, 3, 4, 6 y 7. Artículo 33, Numeral 8)</span>
                                        </td>
                                        <td class="text-center"><input type="radio" name="eval_1_1" value="A" class="form-check-input eval-item" data-block="1" checked></td>
                                        <td class="text-center"><input type="radio" name="eval_1_1" value="AR" class="form-check-input eval-item" data-block="1"></td>
@@ -326,7 +326,7 @@ $anio_actual = date('Y');
                                    <tr data-block="1">
                                        <td>
                                            <strong>1.2 Condiciones de pisos y paredes.</strong>
-                                           <span class="legal-text">(Resolución 2674/2013, Artículo 7, Numeral 1, 2. Artículo 33, Numerales 1, 2 y 3.)[cite: 19]</span>
+                                           <span class="legal-text">(Resolución 2674/2013, Artículo 7, Numeral 1, 2. Artículo 33, Numerales 1, 2 y 3.)</span>
                                        </td>
                                        <td class="text-center"><input type="radio" name="eval_1_2" value="A" class="form-check-input eval-item" data-block="1" checked></td>
                                        <td class="text-center"><input type="radio" name="eval_1_2" value="AR" class="form-check-input eval-item" data-block="1"></td>
@@ -336,7 +336,7 @@ $anio_actual = date('Y');
                                    <tr data-block="1">
                                        <td>
                                            <strong>1.3 Techos, iluminación y ventilación.</strong>
-                                           <span class="legal-text">(Resolución 2674/2013, Artículo 7, Numeral 3, 4, 5, 7, 8. Artículo 33, Numeral 4.)[cite: 19]</span>
+                                           <span class="legal-text">(Resolución 2674/2013, Artículo 7, Numeral 3, 4, 5, 7, 8. Artículo 33, Numeral 4.)</span>
                                        </td>
                                        <td class="text-center"><input type="radio" name="eval_1_3" value="A" class="form-check-input eval-item" data-block="1" checked></td>
                                        <td class="text-center"><input type="radio" name="eval_1_3" value="AR" class="form-check-input eval-item" data-block="1"></td>
@@ -346,7 +346,7 @@ $anio_actual = date('Y');
                                    <tr data-block="1">
                                        <td>
                                            <strong>1.4 Instalaciones sanitarias.</strong>
-                                           <span class="legal-text">(Resolución 2674/2013, Artículo 6, Numeral 6.1, 6.2, 6.3, 6.4; Artículo 32, Numeral 9 y 11.)[cite: 19]</span>
+                                           <span class="legal-text">(Resolución 2674/2013, Artículo 6, Numeral 6.1, 6.2, 6.3, 6.4; Artículo 32, Numeral 9 y 11.)</span>
                                        </td>
                                        <td class="text-center"><input type="radio" name="eval_1_4" value="A" class="form-check-input eval-item" data-block="1" checked></td>
                                        <td class="text-center"><input type="radio" name="eval_1_4" value="AR" class="form-check-input eval-item" data-block="1"></td>
@@ -366,7 +366,7 @@ $anio_actual = date('Y');
                         </div>
 
                         <!-- BLOQUE 2 -->
-                        <div class="block-title">2. EQUIPOS Y UTENSILIOS (Valor Bloque: 12%)[cite: 12]</div>
+                        <div class="block-title">2. EQUIPOS Y UTENSILIOS (Valor Bloque: 12%)</div>
                         <div class="table-responsive">
                             <table class="table table-custom align-middle">
                                <thead>
@@ -406,7 +406,7 @@ $anio_actual = date('Y');
                         </div>
 
                         <!-- BLOQUE 3 -->
-                        <div class="block-title">3. PERSONAL MANIPULADOR DE ALIMENTOS (Valor Bloque: 20%)[cite: 12]</div>
+                        <div class="block-title">3. PERSONAL MANIPULADOR DE ALIMENTOS (Valor Bloque: 20%)</div>
                         <div class="table-responsive">
                             <table class="table table-custom align-middle">
                                <thead>
@@ -460,7 +460,7 @@ $anio_actual = date('Y');
                         </div>
 
                         <!-- BLOQUE 4 -->
-                        <div class="block-title">4. REQUISITOS HIGIENICOS (Valor Bloque: 25%)[cite: 12]</div>
+                        <div class="block-title">4. REQUISITOS HIGIENICOS (Valor Bloque: 25%)</div>
                         <div class="table-responsive">
                             <table class="table table-custom align-middle">
                                <thead>
@@ -514,7 +514,7 @@ $anio_actual = date('Y');
                         </div>
 
                         <!-- BLOQUE 5 -->
-                        <div class="block-title">5. SANEAMIENTO (Valor Bloque: 33%)[cite: 12]</div>
+                        <div class="block-title">5. SANEAMIENTO (Valor Bloque: 33%)</div>
                         <div class="table-responsive">
                             <table class="table table-custom align-middle">
                                <thead>
@@ -591,11 +591,11 @@ $anio_actual = date('Y');
                                     <input type="hidden" name="porcentaje_total" id="inputPorcentajeTotal">
                                 </div>
                                 <div class="col-md-6">
-                                    <h6 class="text-muted fw-bold">CONCEPTO SANITARIO EMITIDO[cite: 12]</h6>
+                                    <h6 class="text-muted fw-bold">CONCEPTO SANITARIO EMITIDO</h6>
                                     <h3 id="concepto-emitido-txt" class="fw-bold text-secondary">PENDIENTE</h3>
                                     <input type="hidden" name="concepto_sanitario" id="inputConceptoSanitario">
                                     <div class="small text-muted mt-2">
-                                        FAVORABLE: 90-100% | FAVORABLE CON REQ: 60-89,9% | DESFAVORABLE: &lt;59,9%[cite: 12]
+                                        FAVORABLE: 90-100% | FAVORABLE CON REQ: 60-89,9% | DESFAVORABLE: &lt;59,9%
                                     </div>
                                 </div>
                             </div>
@@ -609,7 +609,7 @@ $anio_actual = date('Y');
                                 <p class="form-control bg-light mb-0" aria-readonly="true">Se debe ajustar el establecimiento a la normatividad sanitaria vigente corrigiendo los hallazgos registrados en la presente acta.</p>
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label">V. APLICACIÓN DE MEDIDA SANITARIA DE SEGURIDAD[cite: 12]</label>
+                                <label class="form-label">V. APLICACIÓN DE MEDIDA SANITARIA DE SEGURIDAD</label>
                                 <select class="form-select mb-2" name="medida_seguridad_aplica" id="medidaSeguridadSelect">
                                     <option value="NO">No</option>
                                     <option value="SI">Sí</option>

@@ -2,7 +2,7 @@
 /**
  * APP: Observatorio de Sanidad Municipal
  * FILE: form-ft-gsa-088.php
- * FORMATO: FT-GSA-088 - FORMULARIO DE INSCRIPCIÃ“N SANITARIA PARA SUJETOS O ESTABLECIMIENTOS CON ACTIVIDADES DE ALMACENAMIENTO, EXPENDIO, PREPARACIÃ“N Y CONSUMO DE ALIMENTOS Y BEBIDAS
+ * FORMATO: FT-GSA-088 - FORMULARIO DE INSCRIPCIÓN SANITARIA PARA SUJETOS O ESTABLECIMIENTOS CON ACTIVIDADES DE ALMACENAMIENTO, EXPENDIO, PREPARACIÓN Y CONSUMO DE ALIMENTOS Y BEBIDAS
  */
 require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/../includes/codificacion_formatos.php';
@@ -24,10 +24,10 @@ if ($idEdicion088 !== '') {
     <div class="pb-3 mb-4 text-center text-white" style="background:#143B6E;border-radius:16px 16px 0 0;padding:20px 25px;margin:-24px -24px 20px">
         <span class="badge bg-light text-dark mb-2 px-3 py-1 text-uppercase font-monospace shadow-sm">Formato Oficial FT-GSA-088</span>
         <h3 class="text-white fw-bold mb-1">
-            <i class="fa-solid fa-clipboard-list me-2"></i>Formulario de InscripciÃ³n Sanitaria
+            <i class="fa-solid fa-clipboard-list me-2"></i>Formulario de Inscripción Sanitaria
         </h3>
-        <p class="small mb-0">Sujetos o Establecimientos con Actividades de Almacenamiento, Expendio, PreparaciÃ³n y Consumo de Alimentos y Bebidas</p>
-        <p class="small fw-semibold mb-0">CÃ³digo: FT-GSA-088 V: 1 | F: Abril 2026</p>
+        <p class="small mb-0">Sujetos o Establecimientos con Actividades de Almacenamiento, Expendio, Preparación y Consumo de Alimentos y Bebidas</p>
+        <p class="small fw-semibold mb-0">Código: FT-GSA-088 V: 1 | F: Abril 2026</p>
     </div>
 
     <form id="form-acta-gsa-088" action="plantillas/plantilla_acta_088_pdf.php" method="POST" target="_blank" data-edicion="<?= htmlspecialchars(json_encode($datosEdicion088, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT), ENT_QUOTES, 'UTF-8') ?>" novalidate>
@@ -37,7 +37,7 @@ if ($idEdicion088 !== '') {
         <!-- 1. DATOS DE TERRITORIO Y REGISTRO -->
         <div class="mb-4">
             <h5 class="text-secondary fw-bold mb-3 border-start border-4 border-primary ps-2">
-                1. InformaciÃ³n Territorial y Fecha de Registro
+                1. Información Territorial y Fecha de Registro
             </h5>
             <div class="row g-3">
                 <div class="col-md-6 col-lg-3">
@@ -45,7 +45,7 @@ if ($idEdicion088 !== '') {
                     <input type="text" class="form-control shadow-sm" name="departamento" value="Antioquia" required>
                 </div>
                 <div class="col-md-6 col-lg-3">
-                    <label class="form-label fw-semibold text-dark">CÃ³digo Divipola Depto.</label>
+                    <label class="form-label fw-semibold text-dark">Código Divipola Depto.</label>
                     <input type="text" class="form-control shadow-sm" name="divipola_depto" value="05" required>
                 </div>
                 <div class="col-md-6 col-lg-3">
@@ -53,47 +53,47 @@ if ($idEdicion088 !== '') {
                     <input type="text" class="form-control shadow-sm" name="municipio" value="El Carmen de Viboral" required>
                 </div>
                 <div class="col-md-6 col-lg-3">
-                    <label class="form-label fw-semibold text-dark">CÃ³digo Divipola Mpio.</label>
+                    <label class="form-label fw-semibold text-dark">Código Divipola Mpio.</label>
                     <input type="text" class="form-control shadow-sm" name="divipola_mpio" value="05148" required>
                 </div>
                 <div class="col-md-6">
-                    <label class="form-label fw-semibold text-dark">Fecha (DÃ­a / Mes / AÃ±o)</label>
+                    <label class="form-label fw-semibold text-dark">Fecha (Día / Mes / Año)</label>
                     <input type="date" class="form-control shadow-sm" name="fecha_inscripcion" required>
                 </div>
                 <div class="col-md-6">
-                    <label class="form-label fw-semibold text-dark">NÃºmero de InscripciÃ³n</label>
+                    <label class="form-label fw-semibold text-dark">Número de Inscripción</label>
                     <input type="text" class="form-control shadow-sm" name="numero_inscripcion" placeholder="Ej: INS-2026-001" required>
                 </div>
             </div>
         </div>
 
-        <!-- 2. IDENTIFICACIÃ“N DEL SUJETO -->
+        <!-- 2. IDENTIFICACIÓN DEL SUJETO -->
         <div class="mb-4">
             <h5 class="text-secondary fw-bold mb-3 border-start border-4 border-info ps-2">
-                2. IdentificaciÃ³n del Sujeto o Establecimiento
+                2. Identificación del Sujeto o Establecimiento
             </h5>
             <div class="alert alert-secondary py-1 px-3 small mb-3">
-                <i class="fa-solid fa-circle-info me-1"></i> Esta secciÃ³n debe ser diligenciada con la informaciÃ³n aportada por el responsable de la inscripciÃ³n.
+                <i class="fa-solid fa-circle-info me-1"></i> Esta sección debe ser diligenciada con la información aportada por el responsable de la inscripción.
             </div>
 
-            <!-- PERSONA JURÃDICA -->
+            <!-- PERSONA JURÍDICA -->
             <div class="p-3 bg-light rounded border mb-3">
-                <h6 class="fw-bold text-primary mb-3"><i class="fa-solid fa-building me-1"></i> PERSONA JURÃDICA</h6>
+                <h6 class="fw-bold text-primary mb-3"><i class="fa-solid fa-building me-1"></i> PERSONA JURÍDICA</h6>
                 <div class="row g-3">
                     <div class="col-md-6">
-                        <label class="form-label fw-semibold text-dark">RazÃ³n Social</label>
-                        <input type="text" class="form-control shadow-sm" name="pj_razon_social" placeholder="RazÃ³n social de la empresa">
+                        <label class="form-label fw-semibold text-dark">Razón Social</label>
+                        <input type="text" class="form-control shadow-sm" name="pj_razon_social" placeholder="Razón social de la empresa">
                     </div>
                     <div class="col-md-6">
                         <label class="form-label fw-semibold text-dark">Nombre Comercial</label>
                         <input type="text" class="form-control shadow-sm" name="pj_nombre_comercial" placeholder="Nombre comercial del establecimiento">
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label fw-semibold text-dark">Tipo Doc. IdentificaciÃ³n</label>
+                        <label class="form-label fw-semibold text-dark">Tipo Doc. Identificación</label>
                         <input type="text" class="form-control shadow-sm" name="pj_tipo_doc" value="NIT" readonly>
                     </div>
                     <div class="col-md-8">
-                        <label class="form-label fw-semibold text-dark">NÃºmero de IdentificaciÃ³n Tributaria (NIT)</label>
+                        <label class="form-label fw-semibold text-dark">Número de Identificación Tributaria (NIT)</label>
                         <input type="text" class="form-control shadow-sm" name="pj_nit" placeholder="Ej: 900123456-1">
                     </div>
                 </div>
@@ -109,10 +109,10 @@ if ($idEdicion088 !== '') {
                     </div>
                     <div class="col-md-6">
                         <label class="form-label fw-semibold text-dark">Nombre del Propietario del Establecimiento</label>
-                        <input type="text" class="form-control shadow-sm" name="pn_nombre_propietario" placeholder="Nombre completo del dueÃ±o">
+                        <input type="text" class="form-control shadow-sm" name="pn_nombre_propietario" placeholder="Nombre completo del dueño">
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label fw-semibold text-dark">Tipo Doc. IdentificaciÃ³n</label>
+                        <label class="form-label fw-semibold text-dark">Tipo Doc. Identificación</label>
                         <select class="form-select shadow-sm" name="pn_tipo_doc">
                             <option value="C.C." selected>C.C.</option>
                             <option value="C.E.">C.E.</option>
@@ -120,18 +120,18 @@ if ($idEdicion088 !== '') {
                         </select>
                     </div>
                     <div class="col-md-8">
-                        <label class="form-label fw-semibold text-dark">NÃºmero de Documento</label>
-                        <input type="text" class="form-control shadow-sm" name="pn_num_documento" placeholder="NÃºmero de cÃ©dula o extranjerÃ­a">
+                        <label class="form-label fw-semibold text-dark">Número de Documento</label>
+                        <input type="text" class="form-control shadow-sm" name="pn_num_documento" placeholder="Número de cédula o extranjería">
                     </div>
                 </div>
             </div>
 
-            <!-- UBICACIÃ“N DEL ESTABLECIMIENTO -->
+            <!-- UBICACIÓN DEL ESTABLECIMIENTO -->
             <div class="p-3 bg-light rounded border">
-                <h6 class="fw-bold text-primary mb-3"><i class="fa-solid fa-location-dot me-1"></i> DIRECCIÃ“N / UBICACIÃ“N DEL ESTABLECIMIENTO</h6>
+                <h6 class="fw-bold text-primary mb-3"><i class="fa-solid fa-location-dot me-1"></i> DIRECCIÓN / UBICACIÓN DEL ESTABLECIMIENTO</h6>
                 <div class="row g-3">
                     <div class="col-12">
-                        <label class="form-label fw-semibold text-dark">DirecciÃ³n / UbicaciÃ³n Exacta</label>
+                        <label class="form-label fw-semibold text-dark">Dirección / Ubicación Exacta</label>
                         <input type="text" class="form-control shadow-sm" name="ubicacion_direccion" required placeholder="Ej: Carrera 31 # 28-05">
                     </div>
                     <div class="col-6 col-md-3">
@@ -171,7 +171,7 @@ if ($idEdicion088 !== '') {
                         <input type="text" class="form-control shadow-sm" name="ubicacion_vereda">
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label fw-semibold text-dark">CaserÃ­o / UPZ</label>
+                        <label class="form-label fw-semibold text-dark">Caserío / UPZ</label>
                         <input type="text" class="form-control shadow-sm" name="ubicacion_caserio_upz">
                     </div>
                     <div class="col-md-6">
@@ -179,13 +179,13 @@ if ($idEdicion088 !== '') {
                         <input type="text" class="form-control shadow-sm" name="ubicacion_otro">
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label fw-semibold text-dark">Â¿CuÃ¡l?</label>
+                        <label class="form-label fw-semibold text-dark">¿Cuál?</label>
                         <input type="text" class="form-control shadow-sm" name="ubicacion_otro_cual">
                     </div>
 
-                    <!-- CONTACTO Y NOTIFICACIÃ“N -->
+                    <!-- CONTACTO Y NOTIFICACIÓN -->
                     <div class="col-md-4">
-                        <label class="form-label fw-semibold text-dark">TelÃ©fono</label>
+                        <label class="form-label fw-semibold text-dark">Teléfono</label>
                         <input type="tel" class="form-control shadow-sm" name="contacto_telefono">
                     </div>
                     <div class="col-md-4">
@@ -197,30 +197,30 @@ if ($idEdicion088 !== '') {
                         <input type="tel" class="form-control shadow-sm" name="contacto_celular" required>
                     </div>
                     <div class="col-12">
-                        <label class="form-label fw-semibold text-dark">Correo ElectrÃ³nico</label>
+                        <label class="form-label fw-semibold text-dark">Correo Electrónico</label>
                         <input type="email" class="form-control shadow-sm" name="contacto_email" required>
                     </div>
                     <div class="col-12">
-                        <label class="form-label fw-semibold text-dark">DirecciÃ³n de NotificaciÃ³n FÃ­sica</label>
+                        <label class="form-label fw-semibold text-dark">Dirección de Notificación Física</label>
                         <input type="text" class="form-control shadow-sm" name="notif_direccion_fisica">
                     </div>
                     <div class="col-12">
-                        <label class="form-label fw-semibold text-dark">DirecciÃ³n de NotificaciÃ³n ElectrÃ³nica</label>
+                        <label class="form-label fw-semibold text-dark">Dirección de Notificación Electrónica</label>
                         <input type="email" class="form-control shadow-sm" name="notif_direccion_electronica">
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label fw-semibold text-dark">Â¿Autoriza la notificaciÃ³n electrÃ³nica?</label>
+                        <label class="form-label fw-semibold text-dark">¿Autoriza la notificación electrónica?</label>
                         <select class="form-select shadow-sm" name="notif_autoriza_electronica">
                             <option value="SI" selected>SI</option>
                             <option value="NO">NO</option>
                         </select>
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label fw-semibold text-dark">Municipio de DirecciÃ³n de NotificaciÃ³n</label>
+                        <label class="form-label fw-semibold text-dark">Municipio de Dirección de Notificación</label>
                         <input type="text" class="form-control shadow-sm" name="notif_municipio" value="El Carmen de Viboral">
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label fw-semibold text-dark">Departamento de DirecciÃ³n de NotificaciÃ³n</label>
+                        <label class="form-label fw-semibold text-dark">Departamento de Dirección de Notificación</label>
                         <input type="text" class="form-control shadow-sm" name="notif_departamento" value="Antioquia">
                     </div>
                 </div>
@@ -235,11 +235,11 @@ if ($idEdicion088 !== '') {
             <p class="text-muted small mb-2">Seleccione con una (X) las actividades que corresponden:</p>
             
             <div class="row g-3">
-                <!-- COLUMNA 1: PREPARACIÃ“N -->
+                <!-- COLUMNA 1: PREPARACIÓN -->
                 <div class="col-md-6 col-lg-3">
                     <div class="card h-100 border-secondary">
                         <div class="card-header bg-secondary text-white fw-bold py-1 text-center small">
-                            PREPARACIÃ“N ALIMENTOS
+                            PREPARACIÓN ALIMENTOS
                         </div>
                         <div class="card-body p-2">
                             <div class="form-check mb-1">
@@ -247,20 +247,20 @@ if ($idEdicion088 !== '') {
                                 <label class="form-check-label small" for="act1">Restaurante</label>
                             </div>
                             <div class="form-check mb-1">
-                                <input class="form-check-input" type="checkbox" name="actividad_lista[]" value="CafeterÃ­a" id="act2">
-                                <label class="form-check-label small" for="act2">CafeterÃ­a</label>
+                                <input class="form-check-input" type="checkbox" name="actividad_lista[]" value="Cafetería" id="act2">
+                                <label class="form-check-label small" for="act2">Cafetería</label>
                             </div>
                             <div class="form-check mb-1">
-                                <input class="form-check-input" type="checkbox" name="actividad_lista[]" value="PanaderÃ­a y/o PastelerÃ­a" id="act3">
-                                <label class="form-check-label small" for="act3">PanaderÃ­a y/o PastelerÃ­a</label>
+                                <input class="form-check-input" type="checkbox" name="actividad_lista[]" value="Panadería y/o Pastelería" id="act3">
+                                <label class="form-check-label small" for="act3">Panadería y/o Pastelería</label>
                             </div>
                             <div class="form-check mb-1">
-                                <input class="form-check-input" type="checkbox" name="actividad_lista[]" value="Jugos, FruterÃ­a y/o HeladerÃ­a" id="act4">
-                                <label class="form-check-label small" for="act4">Jugos, FruterÃ­a y/o HeladerÃ­a</label>
+                                <input class="form-check-input" type="checkbox" name="actividad_lista[]" value="Jugos, Frutería y/o Heladería" id="act4">
+                                <label class="form-check-label small" for="act4">Jugos, Frutería y/o Heladería</label>
                             </div>
                             <div class="form-check mb-1">
-                                <input class="form-check-input" type="checkbox" name="actividad_lista[]" value="Comidas RÃ¡pidas" id="act5">
-                                <label class="form-check-label small" for="act5">Comidas RÃ¡pidas</label>
+                                <input class="form-check-input" type="checkbox" name="actividad_lista[]" value="Comidas Rápidas" id="act5">
+                                <label class="form-check-label small" for="act5">Comidas Rápidas</label>
                             </div>
                         </div>
                     </div>
@@ -309,8 +309,8 @@ if ($idEdicion088 !== '') {
                         </div>
                         <div class="card-body p-2">
                             <div class="form-check mb-1">
-                                <input class="form-check-input" type="checkbox" name="actividad_lista[]" value="Ensamble menÃº" id="act12">
-                                <label class="form-check-label small" for="act12">Ensamble menÃº</label>
+                                <input class="form-check-input" type="checkbox" name="actividad_lista[]" value="Ensamble menú" id="act12">
+                                <label class="form-check-label small" for="act12">Ensamble menú</label>
                             </div>
                             <div class="form-check mb-1">
                                 <input class="form-check-input" type="checkbox" name="actividad_lista[]" value="Ensamble refrigerio" id="act13">
@@ -321,18 +321,18 @@ if ($idEdicion088 !== '') {
                                 <label class="form-check-label small" for="act14">Almacenamiento temp. ambiente</label>
                             </div>
                             <div class="form-check mb-1">
-                                <input class="form-check-input" type="checkbox" name="actividad_lista[]" value="Dador de frÃ­o" id="act15">
-                                <label class="form-check-label small" for="act15">Dador de frÃ­o</label>
+                                <input class="form-check-input" type="checkbox" name="actividad_lista[]" value="Dador de frío" id="act15">
+                                <label class="form-check-label small" for="act15">Dador de frío</label>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- COLUMNA 4: VÃA PÃšBLICA Y OTROS -->
+                <!-- COLUMNA 4: VÍA PÚBLICA Y OTROS -->
                 <div class="col-md-6 col-lg-3">
                     <div class="card h-100 border-secondary">
                         <div class="card-header bg-secondary text-white fw-bold py-1 text-center small">
-                            VÃA PÃšBLICA Y ESPECIALES
+                            VÍA PÚBLICA Y ESPECIALES
                         </div>
                         <div class="card-body p-2">
                             <div class="form-check mb-1">
@@ -340,20 +340,20 @@ if ($idEdicion088 !== '') {
                                 <label class="form-check-label small" for="act16">Puesto fijo o estacionario</label>
                             </div>
                             <div class="form-check mb-1">
-                                <input class="form-check-input" type="checkbox" name="actividad_lista[]" value="Puesto mÃ³vil o ambulante" id="act17">
-                                <label class="form-check-label small" for="act17">Puesto mÃ³vil o ambulante</label>
+                                <input class="form-check-input" type="checkbox" name="actividad_lista[]" value="Puesto móvil o ambulante" id="act17">
+                                <label class="form-check-label small" for="act17">Puesto móvil o ambulante</label>
                             </div>
                             <div class="form-check mb-1">
-                                <input class="form-check-input" type="checkbox" name="actividad_lista[]" value="Estacionario con preparaciÃ³n de alimentos" id="act18">
-                                <label class="form-check-label small" for="act18">Estacionario c/preparaciÃ³n</label>
+                                <input class="form-check-input" type="checkbox" name="actividad_lista[]" value="Estacionario con preparación de alimentos" id="act18">
+                                <label class="form-check-label small" for="act18">Estacionario c/preparación</label>
                             </div>
                             <div class="form-check mb-1">
-                                <input class="form-check-input" type="checkbox" name="actividad_lista[]" value="Ambulante con preparaciÃ³n de alimentos" id="act19">
-                                <label class="form-check-label small" for="act19">Ambulante c/preparaciÃ³n</label>
+                                <input class="form-check-input" type="checkbox" name="actividad_lista[]" value="Ambulante con preparación de alimentos" id="act19">
+                                <label class="form-check-label small" for="act19">Ambulante c/preparación</label>
                             </div>
                             <div class="form-check mb-1">
-                                <input class="form-check-input" type="checkbox" name="actividad_lista[]" value="Expendio Bebidas AlcohÃ³licas" id="act20">
-                                <label class="form-check-label small" for="act20">Expendio Bebidas AlcohÃ³licas</label>
+                                <input class="form-check-input" type="checkbox" name="actividad_lista[]" value="Expendio Bebidas Alcohólicas" id="act20">
+                                <label class="form-check-label small" for="act20">Expendio Bebidas Alcohólicas</label>
                             </div>
                             <div class="form-check mb-1">
                                 <input class="form-check-input" type="checkbox" name="actividad_lista[]" value="Plaza de Mercado" id="act21">
@@ -369,7 +369,7 @@ if ($idEdicion088 !== '') {
             </div>
 
             <div class="alert alert-warning py-2 px-3 small mt-3 mb-0">
-                <i class="fa-solid fa-triangle-exclamation me-1"></i> <strong>Nota:</strong> este formulario no aplica para Almacenamiento y Expendios de carne y/o productos cÃ¡rnicos comestibles y comercializadores de leche cruda para consumo humano, estos deben inscribirse con los formularios de su normatividad especÃ­fica o demÃ¡s que los modifique o sustituya (ResoluciÃ³n 3753 de 2013 y Decreto 1880 de 2011).
+                <i class="fa-solid fa-triangle-exclamation me-1"></i> <strong>Nota:</strong> este formulario no aplica para Almacenamiento y Expendios de carne y/o productos cárnicos comestibles y comercializadores de leche cruda para consumo humano, estos deben inscribirse con los formularios de su normatividad específica o demás que los modifique o sustituya (Resolución 3753 de 2013 y Decreto 1880 de 2011).
             </div>
         </div>
 
@@ -380,18 +380,18 @@ if ($idEdicion088 !== '') {
             </h5>
             <div class="row g-3">
                 <div class="col-md-4">
-                    <label class="form-label fw-semibold text-dark">Â¿El establecimiento ha sido inspeccionado previamente?</label>
+                    <label class="form-label fw-semibold text-dark">¿El establecimiento ha sido inspeccionado previamente?</label>
                     <select class="form-select shadow-sm" name="ets_inspeccionado_previo">
                         <option value="SI">SI</option>
                         <option value="NO" selected>NO</option>
                     </select>
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label fw-semibold text-dark">Fecha de Ãšltima InspecciÃ³n</label>
+                    <label class="form-label fw-semibold text-dark">Fecha de Última Inspección</label>
                     <input type="date" class="form-control shadow-sm" name="ets_fecha_ultima_inspeccion">
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label fw-semibold text-dark">Ãšltimo Concepto Sanitario Emitido</label>
+                    <label class="form-label fw-semibold text-dark">Último Concepto Sanitario Emitido</label>
                     <select class="form-select shadow-sm" name="ets_ultimo_concepto">
                         <option value="" selected disabled>Seleccione...</option>
                         <option value="FAVORABLE">FAVORABLE</option>
@@ -401,7 +401,7 @@ if ($idEdicion088 !== '') {
                     </select>
                 </div>
                 <div class="col-12">
-                    <label class="form-label fw-semibold text-dark">Funcionario que Realiza InscripciÃ³n</label>
+                    <label class="form-label fw-semibold text-dark">Funcionario que Realiza Inscripción</label>
                     <input type="text" class="form-control shadow-sm" name="ets_funcionario_inscripcion" placeholder="Nombre completo del funcionario ETS">
                 </div>
             </div>
@@ -418,7 +418,7 @@ if ($idEdicion088 !== '') {
                     <textarea class="form-control shadow-sm" name="obs_autoridad_sanitaria" rows="2" placeholder="Notas de la autoridad al recepcionar..."></textarea>
                 </div>
                 <div class="col-12">
-                    <label class="form-label fw-semibold text-dark">Por parte del responsable de la inscripciÃ³n del sujeto o establecimiento:</label>
+                    <label class="form-label fw-semibold text-dark">Por parte del responsable de la inscripción del sujeto o establecimiento:</label>
                     <textarea class="form-control shadow-sm" name="obs_responsable_inscripcion" rows="2" placeholder="Aclaraciones del responsable..."></textarea>
                 </div>
             </div>
@@ -426,28 +426,28 @@ if ($idEdicion088 !== '') {
 
         <blockquote class="blockquote blockquote-custom bg-white p-3 rounded shadow-sm border-start border-primary border-3 my-4">
             <p class="mb-0 small text-muted font-italic">
-                <strong>CONSTANCIA DEENTREGA:</strong> Se firma el presente documento de inscripciÃ³n en dos copias del mismo tenor. Se entrega copia integra al interesado.
+                <strong>CONSTANCIA DEENTREGA:</strong> Se firma el presente documento de inscripción en dos copias del mismo tenor. Se entrega copia integra al interesado.
             </p>
         </blockquote>
 
-        <!-- 6. LEGALIZACIÃ“N Y FIRMAS COLECTIVAS -->
+        <!-- 6. LEGALIZACIÓN Y FIRMAS COLECTIVAS -->
         <div class="mb-4">
             <h5 class="text-secondary fw-bold mb-3 border-start border-4 border-dark ps-2">
-                6. LegalizaciÃ³n y Firmas Colectivas
+                6. Legalización y Firmas Colectivas
             </h5>
             <div class="row g-3">
                 <!-- ENTREGADO POR -->
                 <div class="col-md-6">
                     <div class="p-3 border rounded bg-light">
                         <span class="badge bg-primary mb-2">ENTREGADO POR</span>
-                        <p class="small text-muted mb-2">Responsable de la inscripciÃ³n del sujeto o establecimiento</p>
+                        <p class="small text-muted mb-2">Responsable de la inscripción del sujeto o establecimiento</p>
                         
                         <div class="mb-2 text-start">
                             <label class="form-label small fw-bold mb-1">Nombre Completo:</label>
                             <input type="text" class="form-control form-control-sm shadow-sm" name="entregado_nombre" required>
                         </div>
                         <div class="mb-2 text-start">
-                            <label class="form-label small fw-bold mb-1">CÃ©dula:</label>
+                            <label class="form-label small fw-bold mb-1">Cédula:</label>
                             <input type="text" class="form-control form-control-sm shadow-sm" name="entregado_cedula" required>
                         </div>
                         <div class="mb-2 text-start">
@@ -475,12 +475,12 @@ if ($idEdicion088 !== '') {
                             <input type="text" class="form-control form-control-sm shadow-sm" name="recibido_nombre" required>
                         </div>
                         <div class="mb-2 text-start">
-                            <label class="form-label small fw-bold mb-1">CÃ©dula:</label>
+                            <label class="form-label small fw-bold mb-1">Cédula:</label>
                             <input type="text" class="form-control form-control-sm shadow-sm" name="recibido_cedula" required>
                         </div>
                         <div class="mb-2 text-start">
                             <label class="form-label small fw-bold mb-1">En Calidad De:</label>
-                            <input type="text" class="form-control form-control-sm shadow-sm" name="recibido_calidad" value="Inspector / TÃ©cnico de Salud Sanitaria">
+                            <input type="text" class="form-control form-control-sm shadow-sm" name="recibido_calidad" value="Inspector / Técnico de Salud Sanitaria">
                         </div>
 
                         <label class="fw-bold small text-primary d-block mt-2 mb-1 text-center">Firma Digital:</label>
@@ -494,17 +494,17 @@ if ($idEdicion088 !== '') {
             </div>
         </div>
 
-        <!-- MÃ“DULO DE EVIDENCIA FOTOGRÃFICA -->
+        <!-- MÓDULO DE EVIDENCIA FOTOGRÁFICA -->
         <div class="col-12 my-3">
             <div class="card border-primary shadow-sm">
                 <div class="card-header bg-primary text-white fw-bold d-flex align-items-center">
-                    <i class="fas fa-camera me-2"></i> Evidencia FotogrÃ¡fica de la InscripciÃ³n
+                    <i class="fas fa-camera me-2"></i> Evidencia Fotográfica de la Inscripción
                 </div>
                 <div class="card-body">
                     <div class="form-group mb-2">
                         <label for="input-foto-evidencia-088" class="form-label fw-bold">Adjuntar o Tomar Foto:</label>
                         <input type="file" class="form-control input-evidencia-foto" id="input-foto-evidencia-088" name="foto_evidencia" accept="image/*" capture="environment" onchange="procesarFotoEvidencia(this)">
-                        <small class="form-text text-muted d-block mt-1">Puedes adjuntar un archivo JPG/PNG o tomar una foto directamente si usas un dispositivo mÃ³vil.</small>
+                        <small class="form-text text-muted d-block mt-1">Puedes adjuntar un archivo JPG/PNG o tomar una foto directamente si usas un dispositivo móvil.</small>
                     </div>
 
                     <div class="d-flex align-items-center mt-3">
@@ -550,7 +550,7 @@ if ($idEdicion088 !== '') {
             </div>
         </div>
 
-        <!-- BOTONES DE ACCIÃ“N UNIFICADOS DE CORTE -->
+        <!-- BOTONES DE ACCIÓN UNIFICADOS DE CORTE -->
         <div class="col-12 text-end pt-3 border-top d-flex justify-content-end gap-2">
             <button type="button" class="btn btn-secondary px-4 py-2 fw-bold shadow-sm btn-guardar-solo" data-formato="088">
                 <i class="fa-solid fa-floppy-disk me-2"></i>Guardar (24 horas)
@@ -564,9 +564,9 @@ if ($idEdicion088 !== '') {
     <script>
         document.addEventListener('DOMContentLoaded', () => {
     
-    // DelegaciÃ³n de eventos para el botÃ³n de vincular coordenadas
+    // Delegación de eventos para el botón de vincular coordenadas
     document.addEventListener('click', function (e) {
-        // Detectar si se hizo clic en el botÃ³n o dentro de su icono/texto
+        // Detectar si se hizo clic en el botón o dentro de su icono/texto
         const btnGPS = e.target.closest('.btn-vincular-gps, [id^="btn-capturar-ubicacion"]');
         
         if (btnGPS) {
@@ -578,24 +578,24 @@ if ($idEdicion088 !== '') {
 });
 
 /**
- * FunciÃ³n genÃ©rica para obtener las coordenadas GPS del navegador
- * @param {HTMLElement} btnElemento - El botÃ³n que activÃ³ la acciÃ³n
+ * Función genérica para obtener las coordenadas GPS del navegador
+ * @param {HTMLElement} btnElemento - El botón que activó la acción
  */
 function capturarCoordenadasGPS(btnElemento) {
     // 1. Obtener el contenedor principal o tarjeta del formulario actual
     const contenedorCard = btnElemento.closest('.clay-card, .card-body, form') || document;
     
-    // 2. Buscar el label de estado mÃ¡s cercano (por clase o id comodÃ­n)
+    // 2. Buscar el label de estado más cercano (por clase o id comodín)
     let statusLabel = contenedorCard.querySelector('.gps-status-label, [id^="gps-status"]');
     
     // 3. Buscar campos ocultos para lat/lng si existen
     let inputLat = contenedorCard.querySelector('.input-gps-lat, input[name="latitud"]');
     let inputLng = contenedorCard.querySelector('.input-gps-lng, input[name="longitud"]');
 
-    // Verificar si la geolocalizaciÃ³n estÃ¡ disponible en el navegador
+    // Verificar si la geolocalización está disponible en el navegador
     if (!navigator.geolocation) {
         if (statusLabel) {
-            statusLabel.textContent = "Error: GeolocalizaciÃ³n no soportada por el navegador.";
+            statusLabel.textContent = "Error: Geolocalización no soportada por el navegador.";
             statusLabel.className = "ms-2 small text-danger";
         }
         return;
@@ -604,21 +604,21 @@ function capturarCoordenadasGPS(btnElemento) {
     // Actualizar UI - Estado cargando
     btnElemento.disabled = true;
     const textoOriginal = btnElemento.innerHTML;
-    btnElemento.innerHTML = `<i class="fa-solid fa-spinner fa-spin me-1"></i>Obteniendo ubicaciÃ³n...`;
+    btnElemento.innerHTML = `<i class="fa-solid fa-spinner fa-spin me-1"></i>Obteniendo ubicación...`;
     
     if (statusLabel) {
-        statusLabel.textContent = "Buscando seÃ±al GPS...";
+        statusLabel.textContent = "Buscando señal GPS...";
         statusLabel.className = "ms-2 small text-warning";
     }
 
-    // Opciones de GeolocalizaciÃ³n (alta precisiÃ³n)
+    // Opciones de Geolocalización (alta precisión)
     const opcionesGPS = {
-        enableHighAccuracy: true, // Solicita la mÃ¡xima precisiÃ³n (GPS del mÃ³vil)
-        timeout: 10000,          // Tiempo lÃ­mite de 10 segundos
-        maximumAge: 0            // No usar posiciones guardadas en cachÃ©
+        enableHighAccuracy: true, // Solicita la máxima precisión (GPS del móvil)
+        timeout: 10000,          // Tiempo límite de 10 segundos
+        maximumAge: 0            // No usar posiciones guardadas en caché
     };
 
-    // Solicitar ubicaciÃ³n
+    // Solicitar ubicación
     navigator.geolocation.getCurrentPosition(
         (posicion) => {
             const lat = posicion.coords.latitude.toFixed(6);
@@ -628,13 +628,13 @@ function capturarCoordenadasGPS(btnElemento) {
             if (inputLat) inputLat.value = lat;
             if (inputLng) inputLng.value = lng;
 
-            // Guardar atributivamente en el botÃ³n
+            // Guardar atributivamente en el botón
             btnElemento.setAttribute('data-lat', lat);
             btnElemento.setAttribute('data-lng', lng);
 
-            // Restaurar botÃ³n y mostrar Ã©xito
+            // Restaurar botón y mostrar éxito
             btnElemento.disabled = false;
-            btnElemento.innerHTML = `<i class="fa-solid fa-location-dot me-1"></i>UbicaciÃ³n Vinculada`;
+            btnElemento.innerHTML = `<i class="fa-solid fa-location-dot me-1"></i>Ubicación Vinculada`;
             btnElemento.classList.remove('btn-outline-primary');
             btnElemento.classList.add('btn-success');
 
@@ -647,13 +647,13 @@ function capturarCoordenadasGPS(btnElemento) {
             btnElemento.disabled = false;
             btnElemento.innerHTML = textoOriginal;
 
-            let mensajeError = "Error al obtener ubicaciÃ³n.";
+            let mensajeError = "Error al obtener ubicación.";
             switch (error.code) {
                 case error.PERMISSION_DENIED:
                     mensajeError = "Permiso de GPS denegado por el usuario.";
                     break;
                 case error.POSITION_UNAVAILABLE:
-                    mensajeError = "UbicaciÃ³n no disponible.";
+                    mensajeError = "Ubicación no disponible.";
                     break;
                 case error.TIMEOUT:
                     mensajeError = "Tiempo de espera agotado al buscar GPS.";

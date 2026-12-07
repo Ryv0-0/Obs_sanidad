@@ -527,7 +527,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (calificacion && Object.prototype.hasOwnProperty.call(conteos[bloque], calificacion)) {
                 conteos[bloque][calificacion]++;
-                const valorCalificacion = valores[calificacion] ?? 0;
+                const valorCalificacion = valores[calificacion] ? 0;
                 sumas[bloque][calificacion] += valorCalificacion;
                 aportes[bloque] += valorCalificacion;
             } else {
@@ -538,7 +538,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (!hallazgo) completo = false;
 
-            const aporteActual = calificacion ? (valores[calificacion] ?? 0) : 0;
+            const aporteActual = calificacion ? (valores[calificacion] ? 0) : 0;
             let campoAporte = form.querySelector(`[name="aporte_${codigo}"]`);
             if (!campoAporte) {
                 campoAporte = document.createElement('input');

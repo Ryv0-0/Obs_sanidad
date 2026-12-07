@@ -169,6 +169,125 @@
     grid-column: 1 / -1;
 }
 
+.historial-page {
+    animation: historial-entrada .35s ease both;
+}
+
+.historial-page .catalogo-top {
+    padding: 22px 24px;
+    border: 1px solid #dce5ef;
+    border-radius: 14px;
+    background: linear-gradient(120deg, #fff 15%, #f0f6fc 100%);
+    box-shadow: 0 10px 28px rgba(23, 59, 99, .08);
+}
+
+.historial-export-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 18px 0 12px;
+    padding: 14px 16px;
+    border: 1px solid #d8e4f0;
+    border-radius: 12px;
+    background: #f5f9fd;
+    box-shadow: 0 5px 16px rgba(23, 59, 99, .06);
+    transition: box-shadow .2s ease, transform .2s ease;
+}
+
+.historial-export-toolbar:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 9px 22px rgba(23, 59, 99, .1);
+}
+
+.historial-export-copy,
+.historial-export-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.historial-export-icon {
+    display: grid;
+    width: 42px;
+    height: 42px;
+    flex: 0 0 42px;
+    place-items: center;
+    border-radius: 11px;
+    background: #e2edf8;
+    color: #173b63;
+    font-size: 21px;
+}
+
+.historial-export-copy strong {
+    color: #173b63;
+}
+
+.historial-export-copy p {
+    margin: 3px 0 0;
+    color: #64748b;
+    font-size: 13px;
+}
+
+.historial-seleccion-count {
+    color: #52657a;
+    font-size: 13px;
+    font-weight: 650;
+    white-space: nowrap;
+}
+
+.historial-page .actas-tabla-contenedor {
+    overflow: auto;
+    border: 1px solid #dce5ef;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 8px 24px rgba(23, 59, 99, .07);
+}
+
+.historial-page .actas-tabla tbody tr {
+    transition: background-color .16s ease, box-shadow .16s ease;
+}
+
+.historial-page .actas-tabla tbody tr:hover {
+    background: #f5f9fd;
+    box-shadow: inset 3px 0 #2c679b;
+}
+
+.historial-page input[type="checkbox"] {
+    width: 17px;
+    height: 17px;
+    accent-color: #173b63;
+    cursor: pointer;
+}
+
+.historial-export-actions button {
+    min-height: 38px;
+    border: 0;
+    border-radius: 7px;
+    padding: 8px 14px;
+    background: #173b63;
+    color: #fff;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color .18s ease, transform .18s ease, box-shadow .18s ease;
+}
+
+.historial-export-actions button:hover:not(:disabled) {
+    transform: translateY(-1px);
+    background: #245783;
+    box-shadow: 0 5px 12px rgba(23, 59, 99, .2);
+}
+
+.historial-export-actions button:disabled {
+    background: #9aa8b6;
+    cursor: not-allowed;
+}
+
+@keyframes historial-entrada {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
 .attachment-form {
     display: grid;
     gap: 6px;
@@ -201,5 +320,25 @@
 
     .saved-format-actions > a {
         flex: 1 1 auto;
+    }
+
+    .historial-export-toolbar,
+    .historial-export-actions {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .historial-export-actions button {
+        width: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .historial-page,
+    .historial-export-toolbar,
+    .historial-page .actas-tabla tbody tr,
+    .historial-export-actions button {
+        animation: none !important;
+        transition: none !important;
     }
 }

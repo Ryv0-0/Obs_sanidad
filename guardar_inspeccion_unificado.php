@@ -635,6 +635,8 @@ try {
         unset($_SESSION['formato_anexo_contexto']);
         $contextoAnexo = [];
     }
+    $anexoDeEstablecimiento = ($contextoAnexo['tipo'] ?? '') === 'establecimiento'
+        && (int)($contextoAnexo['establecimiento_id'] ?? 0) > 0;
 
     $establecimiento = trim((string)primerValor(
         $entrada,
@@ -798,6 +800,10 @@ try {
             $datos['grupo_anexo_clave'] = 'establecimiento:' . $establecimientoId;
         }
         $grupoAnexoClave = (string)$datos['grupo_anexo_clave'];
+        if ($anexoDeEstablecimiento && $id <= 0 && $anexoDeId <= 0) {
+            $grupoAnexoClave = 'anexo-establecimiento:' . $establecimientoId;
+            $datos['grupo_anexo_clave'] = $grupoAnexoClave;
+        }
     }
 
     $usuarioId = isset($_SESSION['usuario_id'])
@@ -908,6 +914,7 @@ try {
                 calificacion_total = :calificacion_total,
                 concepto_sanitario = :concepto_sanitario,
                 fecha_inspeccion = :fecha_inspeccion,
+                estado = 'completada',
                 fecha_registro = COALESCE(fecha_registro, NOW()),
                 firma_inspector = COALESCE(NULLIF(:firma_inspector, ''), firma_inspector),
                 latitud = :latitud,
@@ -1010,7 +1017,7 @@ try {
             :longitud,
             :anexo_de_acta_id,
             :grupo_anexo_clave,
-            'borrador',
+            'completada',
             :datos_json,
             :usuario_id
         )"
@@ -1046,7 +1053,7 @@ try {
             'id' => $nuevoId,
             'acta_numero' => $numero,
             'formato' => $formato,
-            'estado' => 'borrador'
+            'estado' => 'completada'
         ]
     );
 

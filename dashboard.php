@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/includes/auth.php';
 require_login();
+require_once __DIR__ . '/includes/csrf.php';
 
 $user = current_user();
 $formatosDisponibles = glob(__DIR__ . '/formatos/form-ft-gsa-*.php') ?: [];
@@ -14,10 +15,99 @@ $paginaActas = max(1, (int)($_GET['pagina'] ?? 1));
 $porPaginaActas = 12;
 $totalActasFiltradas = 0;
 $totalPaginasActas = 1;
+$notice = (string)($_SESSION['dashboard_notice'] ?? '');
+unset($_SESSION['dashboard_notice']);
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'eliminar_acta') {
+    try {
+        if (!verify_csrf($_POST['csrf_token'] ?? null)) {
+            throw new RuntimeException('La sesión venció. Actualiza la página e inténtalo nuevamente.');
+        }
+
+        $idEliminar = (int)($_POST['id'] ?? 0);
+        if ($idEliminar < 1) {
+            throw new RuntimeException('El formato seleccionado no es válido.');
+        }
+
+        $pdoEliminar = db();
+        $pdoEliminar->beginTransaction();
+        $stmtActa = $pdoEliminar->prepare(
+            'SELECT id FROM actas_inspeccion
+             WHERE id = :id
+               AND anexo_de_acta_id IS NULL
+               AND (grupo_anexo_clave IS NULL OR grupo_anexo_clave NOT LIKE :anexo_establecimiento)
+             FOR UPDATE'
+        );
+        $stmtActa->execute([
+            'id' => $idEliminar,
+            'anexo_establecimiento' => 'anexo-establecimiento:%',
+        ]);
+        if (!$stmtActa->fetchColumn()) {
+            throw new RuntimeException('Solo se pueden eliminar formatos principales desde esta lista.');
+        }
+
+        $stmtAnexos = $pdoEliminar->prepare(
+            'SELECT COUNT(*) FROM actas_inspeccion WHERE anexo_de_acta_id = :id'
+        );
+        $stmtAnexos->execute(['id' => $idEliminar]);
+        if ((int)$stmtAnexos->fetchColumn() > 0) {
+            throw new RuntimeException(
+                'Este formato tiene anexos registrados. Elimina primero sus anexos desde Anexos registrados.'
+            );
+        }
+
+        $stmtEliminar = $pdoEliminar->prepare(
+            'DELETE FROM actas_inspeccion
+             WHERE id = :id
+               AND anexo_de_acta_id IS NULL
+               AND (grupo_anexo_clave IS NULL OR grupo_anexo_clave NOT LIKE :anexo_establecimiento)'
+        );
+        $stmtEliminar->execute([
+            'id' => $idEliminar,
+            'anexo_establecimiento' => 'anexo-establecimiento:%',
+        ]);
+        if ($stmtEliminar->rowCount() !== 1) {
+            throw new RuntimeException('El formato ya no existe o fue eliminado anteriormente.');
+        }
+        $pdoEliminar->commit();
+        $_SESSION['dashboard_notice'] = 'Formato eliminado correctamente.';
+    } catch (PDOException $exception) {
+        if (isset($pdoEliminar) && $pdoEliminar->inTransaction()) {
+            $pdoEliminar->rollBack();
+        }
+        error_log('OBS SANIDAD eliminar formato reciente: ' . $exception->getMessage());
+        $_SESSION['dashboard_notice'] = 'No fue posible eliminar el formato. Inténtalo nuevamente.';
+    } catch (RuntimeException $exception) {
+        if (isset($pdoEliminar) && $pdoEliminar->inTransaction()) {
+            $pdoEliminar->rollBack();
+        }
+        $_SESSION['dashboard_notice'] = $exception->getMessage();
+    }
+
+    $parametrosRegreso = [];
+    $buscarRegreso = trim((string)($_POST['buscar'] ?? ''));
+    $paginaRegreso = max(1, (int)($_POST['pagina'] ?? 1));
+    if ($buscarRegreso !== '') {
+        $parametrosRegreso['buscar'] = $buscarRegreso;
+    }
+    if ($paginaRegreso > 1) {
+        $parametrosRegreso['pagina'] = $paginaRegreso;
+    }
+    $destino = 'dashboard.php';
+    if ($parametrosRegreso) {
+        $destino .= '?' . http_build_query($parametrosRegreso);
+    }
+    header('Location: ' . $destino);
+    exit;
+}
 
 try {
     $pdo = db();
-    $stats['actas'] = (int)$pdo->query('SELECT COUNT(*) FROM actas_inspeccion')->fetchColumn();
+    $stats['actas'] = (int)$pdo->query(
+        "SELECT COUNT(*) FROM actas_inspeccion
+         WHERE anexo_de_acta_id IS NULL
+           AND (grupo_anexo_clave IS NULL OR grupo_anexo_clave NOT LIKE 'anexo-establecimiento:%')"
+    )->fetchColumn();
     $stats['establecimientos'] = (int)$pdo->query(
         "SELECT COUNT(*) FROM establecimientos WHERE estado = 'activo'"
     )->fetchColumn();
@@ -28,13 +118,14 @@ try {
         )->fetchColumn();
     }
 
-    $whereActas = '';
+    $whereActas = "WHERE anexo_de_acta_id IS NULL
+        AND (grupo_anexo_clave IS NULL OR grupo_anexo_clave NOT LIKE 'anexo-establecimiento:%')";
     $parametrosActas = [];
     if ($buscarActas !== '') {
-        $whereActas = 'WHERE acta_numero LIKE :numero
+        $whereActas .= ' AND (acta_numero LIKE :numero
             OR establecimiento LIKE :establecimiento
             OR inspector LIKE :inspector
-            OR tipo_formato LIKE :formato';
+            OR tipo_formato LIKE :formato)';
         $terminoActas = '%' . $buscarActas . '%';
         $parametrosActas = [
             'numero' => $terminoActas,
@@ -75,6 +166,7 @@ function dashboardPdf(string $codigo): ?string
 {
     $nombres = [
         '024' => 'plantilla_acta_destruccion_024_pdf.php',
+        '029' => 'plantilla_acta_rotulado_pdf.php',
     ];
     $archivo = $nombres[$codigo] ?? 'plantilla_acta_' . $codigo . '_pdf.php';
     return is_file(__DIR__ . '/plantillas/' . $archivo) ? 'modulos/exportar_acta.php' : null;
@@ -89,6 +181,12 @@ function dashboardPdf(string $codigo): ?string
   <title>Panel principal | OBS SANIDAD</title>
   <link rel="stylesheet" href="assets/css/app.css">
   <link rel="stylesheet" href="assets/css/panel.css">
+  <style>
+    .saved-format-bulk-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+    .saved-format-select{display:inline-flex;align-items:center;gap:5px;font-size:12px}
+    .saved-format-select input{width:17px;height:17px}
+    .saved-format-actions form{margin:0}
+  </style>
 </head>
 <body class="app-page">
 <header class="topbar">
@@ -121,6 +219,9 @@ function dashboardPdf(string $codigo): ?string
     <?php if ($errorDatos !== ''): ?>
       <div class="alert alert-error" role="alert"><?= e($errorDatos) ?></div>
     <?php endif; ?>
+    <?php if ($notice !== ''): ?>
+      <div class="alert alert-info" role="status"><?= e($notice) ?></div>
+    <?php endif; ?>
 
     <section class="stats-grid">
       <article class="stat-card"><span class="stat-icon">▤</span><p>Formatos guardados</p><strong><?= number_format($stats['actas'], 0, ',', '.') ?></strong><small>Registros de inspección y actas</small></article>
@@ -148,6 +249,17 @@ function dashboardPdf(string $codigo): ?string
         <?php if ($buscarActas !== ''): ?><a class="btn-outline btn-sm" href="dashboard.php">Limpiar</a><?php endif; ?>
         <span class="muted"><?= number_format($totalActasFiltradas, 0, ',', '.') ?> registros</span>
       </form>
+      <form id="exportar-recientes" class="saved-format-bulk-actions" method="post" action="modulos/exportar_formatos_recientes.php">
+        <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
+        <button id="exportar-recientes-pdf" class="btn-primary btn-sm" type="submit" disabled>
+          Exportar seleccionados a PDF
+        </button>
+        <button class="btn-outline btn-sm" type="button" disabled title="Exportación INVIMA en preparación">
+          Exportar a Excel para INVIMA
+        </button>
+        <span id="formatos-recientes-seleccionados" class="muted">0 seleccionados</span>
+        <span class="muted">El documento conserva el orden en que selecciones los formatos.</span>
+      </form>
       <div class="saved-format-grid">
         <?php if (!$actas): ?>
           <div class="empty-state">Todavía no hay formatos guardados. Inicia uno desde el catálogo de formatos.</div>
@@ -162,7 +274,14 @@ function dashboardPdf(string $codigo): ?string
                   '&establecimiento_id=' . (int)($acta['establecimiento_id'] ?? 0);
           ?>
             <article class="saved-format-card">
-              <div class="saved-format-header"><span class="format-code">FT-GSA-<?= e($codigo) ?></span><span class="status-pill status-<?= e((string)$acta['estado']) ?>"><?= e(ucfirst((string)$acta['estado'])) ?></span></div>
+              <div class="saved-format-header">
+                <label class="saved-format-select">
+                  <input type="checkbox" class="formato-reciente-seleccion" form="exportar-recientes" name="ids[]" value="<?= (int)$acta['id'] ?>">
+                  <span>Seleccionar</span>
+                </label>
+                <span class="format-code">FT-GSA-<?= e($codigo) ?></span>
+                <span class="status-pill status-<?= e((string)$acta['estado']) ?>"><?= e(ucfirst((string)$acta['estado'])) ?></span>
+              </div>
               <h3><?= e((string)$acta['establecimiento']) ?></h3>
               <dl class="saved-format-details">
                 <div><dt>Acta</dt><dd><?= e((string)$acta['acta_numero']) ?></dd></div>
@@ -174,6 +293,14 @@ function dashboardPdf(string $codigo): ?string
                 <a class="btn-outline btn-sm" href="<?= e($editUrl) ?>">Editar</a>
                 <?php if ($pdf): ?><a class="btn-outline btn-sm" href="<?= e($pdf) ?>?id=<?= (int)$acta['id'] ?>" target="_blank" rel="noopener">Exportar PDF</a><?php endif; ?>
                 <a class="btn-success btn-sm" href="<?= e($anexoUrl) ?>">Anexar formato</a>
+                <form method="post" action="dashboard.php" onsubmit="return confirm('¿Eliminar permanentemente este formato? Esta acción no se puede deshacer.');">
+                  <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
+                  <input type="hidden" name="accion" value="eliminar_acta">
+                  <input type="hidden" name="id" value="<?= (int)$acta['id'] ?>">
+                  <input type="hidden" name="buscar" value="<?= e($buscarActas) ?>">
+                  <input type="hidden" name="pagina" value="<?= $paginaActas ?>">
+                  <button class="btn-outline btn-sm" type="submit">Eliminar</button>
+                </form>
               </div>
             </article>
           <?php endforeach; ?>
@@ -217,5 +344,45 @@ function dashboardPdf(string $codigo): ?string
   </main>
 </div>
 <script src="assets/js/app.js"></script>
+<script>
+(() => {
+  const form = document.getElementById('exportar-recientes');
+  const checkboxes = Array.from(document.querySelectorAll('.formato-reciente-seleccion'));
+  const button = document.getElementById('exportar-recientes-pdf');
+  const counter = document.getElementById('formatos-recientes-seleccionados');
+  const ordenSeleccion = [];
+
+  const actualizar = () => {
+    button.disabled = ordenSeleccion.length === 0;
+    counter.textContent = `${ordenSeleccion.length} seleccionados`;
+  };
+
+  checkboxes.forEach(checkbox => {
+    checkbox.addEventListener('change', () => {
+      const index = ordenSeleccion.indexOf(checkbox.value);
+      if (checkbox.checked && index === -1) {
+        ordenSeleccion.push(checkbox.value);
+      } else if (!checkbox.checked && index !== -1) {
+        ordenSeleccion.splice(index, 1);
+      }
+      actualizar();
+    });
+  });
+
+  form.addEventListener('submit', () => {
+    form.querySelectorAll('input[name="ids[]"]').forEach(input => input.remove());
+    checkboxes.forEach(checkbox => {
+      checkbox.disabled = true;
+    });
+    ordenSeleccion.forEach(id => {
+      const input = document.createElement('input');
+      input.type = 'hidden';
+      input.name = 'ids[]';
+      input.value = id;
+      form.appendChild(input);
+    });
+  });
+})();
+</script>
 </body>
 </html>
